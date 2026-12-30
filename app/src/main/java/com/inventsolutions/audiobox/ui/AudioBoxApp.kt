@@ -612,8 +612,7 @@ private fun NowPlayingScreen(
         modifier.fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF10251F), Color(0xFF080D0B), Color.Black),
-                    endY = constraints.maxHeight.toFloat()
+                    listOf(Color(0xFF10251F), Color(0xFF080D0B), Color.Black)
                 )
             )
     ) {
