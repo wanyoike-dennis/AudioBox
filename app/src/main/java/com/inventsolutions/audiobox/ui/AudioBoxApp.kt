@@ -795,11 +795,15 @@ private fun NowPlayingScreen(
                 }
             }
         } else {
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                    .padding(horizontal = 26.dp, vertical = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+            Box(
+                Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 12.dp),
+                contentAlignment = Alignment.Center
             ) {
+                Column(
+                    Modifier.fillMaxWidth().heightIn(max = maxHeight)
+                        .verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onBack) {
                         Icon(Icons.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White)
@@ -870,6 +874,7 @@ private fun NowPlayingScreen(
                 Spacer(Modifier.height(6.dp))
                 PlaybackModeControls(state, onShuffle, onRepeat, onOpenQueue)
                 Spacer(Modifier.height(8.dp))
+                }
             }
         }
     }
@@ -1057,27 +1062,46 @@ private fun ArtworkCover(song: Song?, modifier: Modifier = Modifier) {
         if (artwork != null) {
             Image(bitmap = artwork!!, contentDescription = song?.album?.takeIf { it.isNotBlank() } ?: "Album artwork", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         } else {
-            Canvas(Modifier.fillMaxSize()) {
-                val center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
-                val radius = size.minDimension * 0.39f
-                drawCircle(Color.Black.copy(alpha = 0.20f), radius = radius, center = center)
-                for (groove in 1..8) {
-                    drawCircle(
-                        color = Color.White.copy(alpha = if (groove % 2 == 0) 0.075f else 0.045f),
-                        radius = radius * (0.30f + groove * 0.085f),
-                        center = center,
-                        style = Stroke(width = size.minDimension * 0.0035f)
-                    )
+            BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                val compactCover = maxWidth < 80.dp
+                if (!compactCover) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        val center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+                        val radius = size.minDimension * 0.39f
+                        drawCircle(Color.Black.copy(alpha = 0.20f), radius = radius, center = center)
+                        for (groove in 1..8) {
+                            drawCircle(
+                                color = Color.White.copy(alpha = if (groove % 2 == 0) 0.075f else 0.045f),
+                                radius = radius * (0.30f + groove * 0.085f),
+                                center = center,
+                                style = Stroke(width = size.minDimension * 0.0035f)
+                            )
+                        }
+                        drawCircle(Color.Black.copy(alpha = 0.30f), radius = radius * 0.16f, center = center)
+                        drawCircle(Emerald.copy(alpha = 0.75f), radius = radius * 0.035f, center = center)
+                    }
                 }
-                drawCircle(Color.Black.copy(alpha = 0.30f), radius = radius * 0.16f, center = center)
-                drawCircle(Emerald.copy(alpha = 0.75f), radius = radius * 0.035f, center = center)
-            }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(monogram, color = Color.White.copy(alpha = 0.96f),
-                    fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 3.sp)
-                Spacer(Modifier.height(8.dp))
-                Text(song?.album?.takeIf { it.isNotBlank() }?.uppercase(Locale.getDefault()) ?: "AUDIOBOX SESSIONS",
-                    color = Color.White.copy(alpha = 0.65f), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp, maxLines = 1)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        monogram,
+                        color = Color.White.copy(alpha = 0.96f),
+                        fontSize = if (compactCover) 17.sp else 38.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = if (compactCover) 0.sp else 3.sp,
+                        maxLines = 1
+                    )
+                    if (!compactCover) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            song?.album?.takeIf { it.isNotBlank() }?.uppercase(Locale.getDefault()) ?: "AUDIOBOX SESSIONS",
+                            color = Color.White.copy(alpha = 0.65f),
+                            fontSize = 8.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 2.sp,
+                            maxLines = 1
+                        )
+                    }
+                }
             }
         }
     }
