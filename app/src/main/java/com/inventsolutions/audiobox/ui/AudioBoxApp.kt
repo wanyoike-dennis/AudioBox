@@ -268,113 +268,115 @@ fun AudioBoxApp(
                     .padding(horizontal = if (isLandscape) 24.dp else 22.dp,
                         vertical = if (isLandscape) 8.dp else 22.dp)
             ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    if (selectedTab == 0 && searchActive) {
-                        IconButton(onClick = { searchActive = false; searchQuery = "" }) {
-                            Icon(Icons.Rounded.ArrowBack, contentDescription = "Close search", tint = Color.White)
-                        }
-                        OutlinedTextField(
-                            value = searchQuery,
-                            onValueChange = { searchQuery = it },
-                            modifier = Modifier.weight(1f).heightIn(min = 46.dp),
-                            singleLine = true,
-                            placeholder = { Text("Songs, artists or albums", fontSize = 13.sp) },
-                            trailingIcon = {
-                                if (searchQuery.isNotEmpty()) {
-                                    IconButton(onClick = { searchQuery = "" }) {
-                                        Icon(Icons.Rounded.Close, contentDescription = "Clear search", tint = TextSecondary)
-                                    }
-                                }
+                Row(
+                    Modifier.fillMaxWidth().padding(top = if (isLandscape) 2.dp else 4.dp, bottom = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("AUDIOBOX", color = Emerald, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.2.sp)
+                        Text(
+                            when (selectedTab) {
+                                1 -> "Recently played"
+                                2 -> selectedPlaylist ?: "Your playlists"
+                                3 -> "Your favorites"
+                                5 -> selectedAlbum ?: "Albums"
+                                6 -> selectedArtist ?: "Artists"
+                                7 -> "Voice notes"
+                                8 -> "Ringtones"
+                                else -> "Your music"
                             },
-                            shape = RoundedCornerShape(14.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Emerald,
-                                unfocusedBorderColor = SurfaceElevated,
-                                focusedTextColor = Color.White,
-                                unfocusedTextColor = Color.White,
-                                cursorColor = Emerald,
-                                focusedContainerColor = Surface,
-                                unfocusedContainerColor = Surface
+                            color = Color.White, fontSize = if (isLandscape) 22.sp else 27.sp,
+                            fontWeight = FontWeight.Bold, letterSpacing = 0.2.sp
+                        )
+                        Text(
+                            "${libraryState.songs.size} songs on this device",
+                            color = TextSecondary, fontSize = 12.sp
+                        )
+                    }
+                    IconButton(onClick = ::requestScan, enabled = !libraryState.isLoading) {
+                        Icon(Icons.Rounded.Refresh, contentDescription = "Scan music", tint = Emerald)
+                    }
+                }
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    singleLine = true,
+                    placeholder = { Text("Search songs, artists or albums", fontSize = 13.sp) },
+                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = TextSecondary) },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { searchQuery = "" }) {
+                                Icon(Icons.Rounded.Close, contentDescription = "Clear search", tint = TextSecondary)
+                            }
+                        }
+                    },
+                    shape = RoundedCornerShape(16.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Emerald,
+                        unfocusedBorderColor = SurfaceElevated,
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        cursorColor = Emerald,
+                        focusedContainerColor = Surface,
+                        unfocusedContainerColor = Surface
+                    )
+                )
+                Spacer(Modifier.height(if (isLandscape) 5.dp else 9.dp))
+                androidx.compose.foundation.lazy.LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(end = 4.dp)
+                ) {
+                    val libraryFilters = listOf(
+                        Triple("Songs", 0, Icons.Rounded.MusicNote),
+                        Triple("Favorites", 3, Icons.Rounded.Favorite),
+                        Triple("Recent", 1, Icons.Rounded.History),
+                        Triple("Playlists", 2, Icons.Rounded.QueueMusic),
+                        Triple("Voice notes", 7, Icons.Rounded.Mic),
+                        Triple("Ringtones", 8, Icons.Rounded.NotificationsActive)
+                    )
+                    items(libraryFilters.size) { index ->
+                        val filter = libraryFilters[index]
+                        FilterChip(
+                            selected = selectedTab == filter.second,
+                            onClick = {
+                                selectedTab = filter.second
+                                selectedPlaylist = null
+                                selectedAlbum = null
+                                selectedArtist = null
+                                searchQuery = ""
+                            },
+                            label = { Text(filter.first) },
+                            leadingIcon = { Icon(filter.third, contentDescription = null, modifier = Modifier.size(17.dp)) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = Emerald,
+                                selectedLabelColor = Color.Black,
+                                selectedLeadingIconColor = Color.Black,
+                                containerColor = Surface,
+                                labelColor = TextSecondary,
+                                iconColor = TextSecondary
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true, selected = selectedTab == filter.second,
+                                borderColor = SurfaceElevated, selectedBorderColor = Emerald
                             )
                         )
-                    } else {
-                        Column(Modifier.weight(1f)) {
-                            if (!isLandscape) {
-                                Text("AUDIOBOX", color = Emerald, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.2.sp)
-                                Spacer(Modifier.height(5.dp))
-                            }
-                            Text(
-                                when (selectedTab) {
-                                    1 -> "Recently played"
-                                    2 -> selectedPlaylist ?: "Playlists"
-                                    3 -> "Favorites"
-                                    5 -> selectedAlbum ?: "Albums"
-                                    6 -> selectedArtist ?: "Artists"
-                                    7 -> "Voice notes"
-                                    8 -> "Ringtones"
-                                    else -> "Your music"
-                                },
-                                color = Color.White, fontSize = if (isLandscape) 22.sp else 27.sp,
-                                fontWeight = FontWeight.SemiBold, letterSpacing = 0.35.sp
-                            )
-                        }
-                        if (selectedTab == 0) {
-                            IconButton(onClick = { searchActive = true }) {
-                                Icon(Icons.Rounded.Search, contentDescription = "Search music",
-                                    tint = Color.White, modifier = Modifier.size(25.dp))
-                            }
-                        }
                     }
                 }
-                if (selectedTab == 0 || selectedTab == 7 || selectedTab == 8) {
-                    if (selectedTab == 0) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            BrowseCategoryTile("Albums", Icons.Rounded.Album, Modifier.weight(1f), compact = isLandscape) {
-                                selectedTab = 5; selectedAlbum = null; selectedArtist = null
-                            }
-                            BrowseCategoryTile("Artists", Icons.Rounded.People, Modifier.weight(1f), compact = isLandscape) {
-                                selectedTab = 6; selectedAlbum = null; selectedArtist = null
-                            }
-                        }
-                        Spacer(Modifier.height(if (isLandscape) 5.dp else 10.dp))
-                    }
+                if (selectedTab == 0) {
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface).padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        Modifier.fillMaxWidth().padding(top = 7.dp, bottom = 5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
-                        listOf("Music", "Voice Notes", "Ringtones").forEachIndexed { index, label ->
-                            val targetTab = when (index) { 1 -> 7; 2 -> 8; else -> 0 }
-                            val selected = selectedTab == targetTab
-                            Box(
-                                Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
-                                    .background(if (selected) Emerald else Color.Transparent)
-                                    .clickable {
-                                        selectedTab = targetTab
-                                        selectedAlbum = null
-                                        selectedArtist = null
-                                    }.padding(vertical = if (isLandscape) 6.dp else 10.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(label, color = if (selected) Color.Black else TextSecondary,
-                                    fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                            }
+                        BrowseCategoryTile("Albums", Icons.Rounded.Album, Modifier.weight(1f), compact = isLandscape) {
+                            selectedTab = 5; selectedAlbum = null; selectedArtist = null
+                        }
+                        BrowseCategoryTile("Artists", Icons.Rounded.People, Modifier.weight(1f), compact = isLandscape) {
+                            selectedTab = 6; selectedAlbum = null; selectedArtist = null
                         }
                     }
-                    if (selectedTab == 0) {
-                        Spacer(Modifier.height(if (isLandscape) 8.dp else 18.dp))
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text("All songs", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.weight(1f))
-                            Text("${libraryState.songs.size} tracks", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                        Spacer(Modifier.height(if (isLandscape) 4.dp else 10.dp))
-                    } else {
-                        Spacer(Modifier.height(if (isLandscape) 4.dp else 10.dp))
-                    }
-                } else if (selectedTab in 1..4) {
-                    Spacer(Modifier.height(2.dp))
                 }
-                Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.height(if (isLandscape) 3.dp else 7.dp))
 
                 if (selectedTab == 2 && selectedPlaylist == null) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -479,6 +481,41 @@ fun AudioBoxApp(
                                     song.album.contains(query, true)
                             }
                         } else songs
+                    }
+
+                    if (selectedTab == 0 && visibleSongs.isNotEmpty()) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    playbackViewModel.playQueue(visibleSongs, 0)
+                                    showNowPlaying = true
+                                },
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = Color.Black),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+                                Spacer(Modifier.width(5.dp))
+                                Text("Play all", fontWeight = FontWeight.SemiBold)
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    val shuffled = visibleSongs.shuffled()
+                                    playbackViewModel.playQueue(shuffled, 0)
+                                    showNowPlaying = true
+                                },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                            ) {
+                                Icon(Icons.Rounded.Shuffle, contentDescription = null)
+                                Spacer(Modifier.width(5.dp))
+                                Text("Shuffle", fontWeight = FontWeight.SemiBold)
+                            }
+                        }
                     }
 
                     if (selectedTab == 5 && selectedAlbum != null) {
