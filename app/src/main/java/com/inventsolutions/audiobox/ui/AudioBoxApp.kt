@@ -749,8 +749,52 @@ private fun NowPlayingScreen(
         val availableHeight = maxHeight
         val portraitArtworkSize = minOf(availableHeight * 0.39f, maxWidth * 0.68f).coerceIn(220.dp, 310.dp)
         if (landscape) {
+            // Keep the landscape header independent from the two-column player content.
+            // This gives the back button and overflow menu equal edge insets while the
+            // title remains centered against the full screen, not just the artwork column.
+            Box(
+                Modifier.fillMaxWidth().align(Alignment.TopCenter)
+                    .padding(horizontal = 28.dp).height(48.dp)
+            ) {
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.align(Alignment.CenterStart)
+                ) {
+                    Icon(Icons.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White)
+                }
+                Text(
+                    "NOW PLAYING",
+                    modifier = Modifier.align(Alignment.Center),
+                    color = TextSecondary,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 2.sp
+                )
+                Box(Modifier.align(Alignment.CenterEnd)) {
+                    IconButton(onClick = { optionsExpanded = true }, enabled = song != null) {
+                        Icon(Icons.Rounded.MoreVert, contentDescription = "Track options", tint = Color.White)
+                    }
+                    DropdownMenu(expanded = optionsExpanded, onDismissRequest = { optionsExpanded = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Equalizer") },
+                            leadingIcon = { Icon(Icons.Rounded.Equalizer, contentDescription = null) },
+                            onClick = { optionsExpanded = false; onOpenEqualizer() }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Track details") },
+                            leadingIcon = { Icon(Icons.Rounded.Info, contentDescription = null) },
+                            onClick = { optionsExpanded = false; showTrackDetails = true }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Share audio") },
+                            leadingIcon = { Icon(Icons.Rounded.Share, contentDescription = null) },
+                            onClick = { optionsExpanded = false; onShare() }
+                        )
+                    }
+                }
+            }
             Row(
-                Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 12.dp),
+                Modifier.fillMaxSize().padding(start = 28.dp, end = 28.dp, top = 56.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(30.dp)
             ) {
@@ -759,37 +803,6 @@ private fun NowPlayingScreen(
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White)
-                        }
-                        Spacer(Modifier.weight(1f))
-                        Text("NOW PLAYING", color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                        Spacer(Modifier.weight(1f))
-                        Box {
-                            IconButton(onClick = { optionsExpanded = true }, enabled = song != null) {
-                                Icon(Icons.Rounded.MoreVert, contentDescription = "Track options", tint = Color.White)
-                            }
-                            DropdownMenu(expanded = optionsExpanded, onDismissRequest = { optionsExpanded = false }) {
-                            DropdownMenuItem(
-                                text = { Text("Equalizer") },
-                                leadingIcon = { Icon(Icons.Rounded.Equalizer, contentDescription = null) },
-                                onClick = { optionsExpanded = false; onOpenEqualizer() }
-                            )
-                                DropdownMenuItem(
-                                    text = { Text("Track details") },
-                                    leadingIcon = { Icon(Icons.Rounded.Info, contentDescription = null) },
-                                    onClick = { optionsExpanded = false; showTrackDetails = true }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Share audio") },
-                                    leadingIcon = { Icon(Icons.Rounded.Share, contentDescription = null) },
-                                    onClick = { optionsExpanded = false; onShare() }
-                                )
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
                     ArtworkCover(
                         song,
                         Modifier.fillMaxWidth().weight(1f, fill = false)
