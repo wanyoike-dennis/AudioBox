@@ -34,7 +34,8 @@ data class PlaybackUiState(
     val equalizerEnabled: Boolean = false,
     val bassBoostEnabled: Boolean = false,
     val bassStrength: Int = 0,
-    val equalizerBands: List<EqualizerBandState> = emptyList()
+    val equalizerBands: List<EqualizerBandState> = emptyList(),
+    val equalizerPreset: String = "Custom"
 )
 
 data class EqualizerBandState(
@@ -42,7 +43,8 @@ data class EqualizerBandState(
     val label: String,
     val level: Int,
     val minLevel: Int,
-    val maxLevel: Int
+    val maxLevel: Int,
+    val centerFrequencyHz: Int
 )
 
 class PlaybackViewModel(application: Application) : AndroidViewModel(application) {
@@ -187,7 +189,8 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                     label = if (centerHz >= 1000) "${centerHz / 1000}k" else centerHz.toString(),
                     level = eq.getBandLevel(index.toShort()).toInt(),
                     minLevel = range[0].toInt(),
-                    maxLevel = range[1].toInt()
+                    maxLevel = range[1].toInt(),
+                    centerFrequencyHz = eq.getCenterFreq(index.toShort())
                 )
             }
             val eqEnabled = prefs.getBoolean("equalizer_enabled", false)
@@ -201,7 +204,8 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                 equalizerEnabled = eqEnabled,
                 bassBoostEnabled = bassEnabled,
                 bassStrength = strength,
-                equalizerBands = bands
+                equalizerBands = bands,
+                equalizerPreset = prefs.getString("eq_preset", "Custom") ?: "Custom"
             )
         }.onFailure {
             releaseAudioEffects()
@@ -235,9 +239,34 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         _uiState.value = _uiState.value.copy(
             equalizerBands = _uiState.value.equalizerBands.map {
                 if (it.index == index) it.copy(level = safe) else it
-            }
+            },
+            equalizerPreset = "Custom"
         )
         saveAudioSetting("eq_band_$index", safe)
+        saveAudioSetting("eq_preset", "Custom")
+    }
+
+    fun applyEqualizerPreset(preset: String) {
+        val bands = _uiState.value.equalizerBands
+        if (bands.isEmpty()) return
+        val updated = bands.map { band ->
+            val hz = band.centerFrequencyHz
+            val targetDb = when (preset) {
+                "Bass" -> when { hz < 120 -> 5; hz < 250 -> 3; hz < 1000 -> 0; else -> -1 }
+                "Deep Bass" -> when { hz < 100 -> 8; hz < 250 -> 5; hz < 1000 -> 1; else -> -2 }
+                "Vocal" -> when { hz < 250 -> -2; hz < 500 -> 0; hz < 4000 -> 3; else -> 1 }
+                "Treble" -> when { hz < 250 -> -2; hz < 1000 -> 0; hz < 4000 -> 2; else -> 4 }
+                else -> 0
+            }
+            val level = (targetDb * 100).coerceIn(band.minLevel, band.maxLevel)
+            runCatching { equalizer?.setBandLevel(band.index.toShort(), level.toShort()) }
+            saveAudioSetting("eq_band_${band.index}", level)
+            band.copy(level = level)
+        }
+        _uiState.value = _uiState.value.copy(equalizerBands = updated, equalizerPreset = preset)
+        saveAudioSetting("eq_preset", preset)
+        if (!_uiState.value.equalizerEnabled) setEqualizerEnabled(true)
+    }
     }
 
     private fun saveAudioSetting(key: String, value: Any) {
