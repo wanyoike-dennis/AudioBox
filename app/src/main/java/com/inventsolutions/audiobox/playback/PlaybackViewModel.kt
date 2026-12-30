@@ -24,7 +24,9 @@ data class PlaybackUiState(
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val shuffleEnabled: Boolean = false,
-    val repeatMode: Int = Player.REPEAT_MODE_OFF
+    val repeatMode: Int = Player.REPEAT_MODE_OFF,
+    val queueSongs: List<Song> = emptyList(),
+    val currentQueueIndex: Int = -1
 )
 
 class PlaybackViewModel(application: Application) : AndroidViewModel(application) {
@@ -140,6 +142,35 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun playQueueItem(index: Int) {
+        controller?.let { player ->
+            if (index in 0 until player.mediaItemCount) player.seekToDefaultPosition(index)
+        }
+    }
+
+    fun removeQueueItem(index: Int) {
+        controller?.let { player ->
+            if (index in 0 until player.mediaItemCount) player.removeMediaItem(index)
+            syncState(player)
+        }
+    }
+
+    fun moveQueueItem(fromIndex: Int, toIndex: Int) {
+        controller?.let { player ->
+            if (fromIndex in 0 until player.mediaItemCount && toIndex in 0 until player.mediaItemCount && fromIndex != toIndex) {
+                player.moveMediaItem(fromIndex, toIndex)
+                syncState(player)
+            }
+        }
+    }
+
+    fun clearQueue() {
+        controller?.let { player ->
+            player.clearMediaItems()
+            syncState(player)
+        }
+    }
+
     fun toggleShuffle() {
         controller?.let { player ->
             player.shuffleModeEnabled = !player.shuffleModeEnabled
@@ -162,6 +193,9 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         val mediaId = player.currentMediaItem?.mediaId
         val song = mediaId?.let(songLookup::get)
         val duration = player.duration.takeUnless { it == C.TIME_UNSET } ?: 0L
+        val queue = (0 until player.mediaItemCount).mapNotNull { index ->
+            player.getMediaItemAt(index).mediaId.let(songLookup::get)
+        }
         _uiState.value = _uiState.value.copy(
             currentSong = song ?: _uiState.value.currentSong,
             isConnected = true,
@@ -169,7 +203,9 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
             positionMs = player.currentPosition.coerceAtLeast(0L),
             durationMs = duration.coerceAtLeast(0L),
             shuffleEnabled = player.shuffleModeEnabled,
-            repeatMode = player.repeatMode
+            repeatMode = player.repeatMode,
+            queueSongs = queue,
+            currentQueueIndex = player.currentMediaItemIndex
         )
     }
 
