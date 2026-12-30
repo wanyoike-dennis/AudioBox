@@ -268,7 +268,6 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         saveAudioSetting("eq_preset", preset)
         if (!_uiState.value.equalizerEnabled) setEqualizerEnabled(true)
     }
-    }
 
     private fun saveAudioSetting(key: String, value: Any) {
         getApplication<Application>().getSharedPreferences("audiobox_audio", Application.MODE_PRIVATE)
