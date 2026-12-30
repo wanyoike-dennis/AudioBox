@@ -117,7 +117,11 @@ fun EqualizerScreen(
                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        listOf("Custom", "Bass", "Deep Bass", "Balanced", "Vocal", "Treble").forEach { preset ->
+                        listOf(
+                            "Custom", "Bass Booster", "Deep Bass", "Hip-Hop", "R&B",
+                            "Dance", "Bass Reducer", "Flat", "Rock", "Pop",
+                            "Vocal Booster", "Acoustic", "Classical", "Jazz", "Electronic", "Treble Booster"
+                        ).forEach { preset ->
                             FilterChip(
                                 selected = state.equalizerPreset == preset,
                                 onClick = { onPresetSelected(preset) },
@@ -148,7 +152,10 @@ fun EqualizerScreen(
                             )
                         }
                     }
-                    Text("Adjust each frequency to shape your own sound. Changes are saved automatically.", color = TextSecondary, fontSize = 11.sp)
+                    Text(
+                        "Bass profiles are first. Choose one, then fine-tune the bands below. Changes are saved automatically.",
+                        color = TextSecondary, fontSize = 11.sp
+                    )
                 }
             }
         }
