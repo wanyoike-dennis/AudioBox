@@ -72,6 +72,7 @@ fun AudioBoxApp(
     var selectedTab by remember { mutableIntStateOf(0) }
     var showNowPlaying by remember { mutableStateOf(false) }
     var showQueue by remember { mutableStateOf(false) }
+    var showEqualizer by remember { mutableStateOf(false) }
     var showCreatePlaylist by remember { mutableStateOf(false) }
     var newPlaylistName by remember { mutableStateOf("") }
     var playlistError by remember { mutableStateOf<String?>(null) }
@@ -102,8 +103,9 @@ fun AudioBoxApp(
         }
     }
 
-    BackHandler(enabled = showNowPlaying && showQueue) { showQueue = false }
-    BackHandler(enabled = showNowPlaying && !showQueue) { showNowPlaying = false }
+    BackHandler(enabled = showNowPlaying && showEqualizer) { showEqualizer = false }
+    BackHandler(enabled = showNowPlaying && showQueue && !showEqualizer) { showQueue = false }
+    BackHandler(enabled = showNowPlaying && !showQueue && !showEqualizer) { showNowPlaying = false }
     BackHandler(enabled = !showNowPlaying && selectedPlaylist != null) { selectedPlaylist = null }
     BackHandler(enabled = !showNowPlaying && selectedAlbum != null) { selectedAlbum = null }
     BackHandler(enabled = !showNowPlaying && selectedArtist != null) { selectedArtist = null }
@@ -159,7 +161,16 @@ fun AudioBoxApp(
             }
         }
     ) { padding ->
-        if (showNowPlaying && showQueue) {
+        if (showNowPlaying && showEqualizer) {
+            EqualizerScreen(
+                state = playbackState,
+                onBack = { showEqualizer = false },
+                onEqualizerEnabled = playbackViewModel::setEqualizerEnabled,
+                onBassEnabled = playbackViewModel::setBassBoostEnabled,
+                onBassStrength = playbackViewModel::setBassStrength,
+                onBandLevel = playbackViewModel::setEqualizerBand
+            )
+        } else if (showNowPlaying && showQueue) {
             QueueScreen(
                 state = playbackState,
                 onBack = { showQueue = false },
@@ -182,6 +193,7 @@ fun AudioBoxApp(
                 onShuffle = playbackViewModel::toggleShuffle,
                 onRepeat = playbackViewModel::cycleRepeatMode,
                 onOpenQueue = { showQueue = true },
+                onOpenEqualizer = { showEqualizer = true },
                 onShare = {
                     playbackState.currentSong?.let { current ->
                         runCatching {
@@ -702,6 +714,7 @@ private fun NowPlayingScreen(
     onShuffle: () -> Unit,
     onRepeat: () -> Unit,
     onOpenQueue: () -> Unit,
+    onOpenEqualizer: () -> Unit,
     onShare: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -744,6 +757,11 @@ private fun NowPlayingScreen(
                                 Icon(Icons.Rounded.MoreVert, contentDescription = "Track options", tint = Color.White)
                             }
                             DropdownMenu(expanded = optionsExpanded, onDismissRequest = { optionsExpanded = false }) {
+                            DropdownMenuItem(
+                                text = { Text("Equalizer") },
+                                leadingIcon = { Icon(Icons.Rounded.Equalizer, contentDescription = null) },
+                                onClick = { optionsExpanded = false; onOpenEqualizer() }
+                            )
                                 DropdownMenuItem(
                                     text = { Text("Track details") },
                                     leadingIcon = { Icon(Icons.Rounded.Info, contentDescription = null) },
