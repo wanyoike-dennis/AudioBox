@@ -55,17 +55,16 @@ class MusicRepository(private val context: Context) {
                 val path = cursor.getString(dataColumn).orEmpty()
                 if (!AudioLibraryRules.isPlayableFile(fileName, path, duration)) continue
 
-                val category = AudioLibraryRules.category(fileName, path, duration)
+                val rawTitle = cursor.getString(titleColumn)
+                    ?.takeUnless { it.isBlank() || it == "<unknown>" }
+                    ?: fileName.substringBeforeLast('.')
+                val category = AudioLibraryRules.category(fileName, path, duration, rawTitle)
                 val albumId = cursor.getLong(albumIdColumn)
                 val contentUri = ContentUris.withAppendedId(collection, id)
                 val albumArtUri = ContentUris.withAppendedId(
                     Uri.parse("content://media/external/audio/albumart"),
                     albumId
                 )
-                val rawTitle = cursor.getString(titleColumn)
-                    ?.takeUnless { it.isBlank() || it == "<unknown>" }
-                    ?: fileName.substringBeforeLast('.')
-
                 discovered += Song(
                     id = id,
                     title = when (category) {
