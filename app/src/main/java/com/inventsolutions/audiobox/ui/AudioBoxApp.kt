@@ -103,6 +103,12 @@ fun AudioBoxApp(
         }
     }
 
+    LaunchedEffect(libraryState.allAudio) {
+        if (libraryState.allAudio.isNotEmpty()) {
+            playbackViewModel.restoreLastSession(libraryState.allAudio)
+        }
+    }
+
     BackHandler(enabled = showNowPlaying && showEqualizer) { showEqualizer = false }
     BackHandler(enabled = showNowPlaying && showQueue && !showEqualizer) { showQueue = false }
     BackHandler(enabled = showNowPlaying && !showQueue && !showEqualizer) { showNowPlaying = false }
