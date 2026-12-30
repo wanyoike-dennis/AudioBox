@@ -116,7 +116,7 @@ fun AudioBoxApp(
         if (showNowPlaying) {
             NowPlayingScreen(
                 state = playbackState,
-                isFavorite = playbackState.currentSong?.id in libraryState.favoriteIds,
+                isFavorite = playbackState.currentSong?.let { it.id in libraryState.favoriteIds } == true,
                 onToggleFavorite = { playbackState.currentSong?.let { libraryViewModel.toggleFavorite(it.id) } },
                 onBack = { showNowPlaying = false },
                 onPlayPause = playbackViewModel::togglePlayPause,
