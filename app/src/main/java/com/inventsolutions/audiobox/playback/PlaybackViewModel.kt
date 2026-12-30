@@ -15,6 +15,7 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.inventsolutions.audiobox.data.model.Song
+import android.os.SystemClock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
@@ -58,6 +59,10 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     private var pendingQueue: Pair<List<Song>, Int>? = null
     private var songLookup: Map<String, Song> = emptyMap()
     private val failedMediaIds = mutableSetOf<String>()
+    private var lastResumeSaveAtMs = 0L
+    private var lastResumeMediaId: String? = null
+    private val resumePreferences
+        get() = getApplication<Application>().getSharedPreferences("audiobox_resume", Application.MODE_PRIVATE)
     private val controllerFuture = MediaController.Builder(
         application,
         SessionToken(
@@ -144,7 +149,11 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                 .setMediaMetadata(metadata)
                 .build()
         }
-        player.setMediaItems(mediaItems, startIndex, C.TIME_UNSET)
+        val startSong = songs[startIndex]
+        val resumePosition = savedResumePosition(startSong)
+        player.setMediaItems(mediaItems, startIndex, resumePosition)
+        lastResumeMediaId = startSong.id.toString()
+        lastResumeSaveAtMs = 0L
         player.prepare()
         player.play()
         syncState(player)
@@ -289,7 +298,10 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
 
     fun togglePlayPause() {
         controller?.let { player ->
-            if (player.isPlaying) player.pause() else player.play()
+            if (player.isPlaying) {
+                persistCurrentPosition(player, force = true)
+                player.pause()
+            } else player.play()
             syncState(player)
         }
     }
@@ -314,7 +326,15 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
 
     fun playQueueItem(index: Int) {
         controller?.let { player ->
-            if (index in 0 until player.mediaItemCount) player.seekToDefaultPosition(index)
+            if (index in 0 until player.mediaItemCount) {
+                persistCurrentPosition(player, force = true)
+                val mediaId = player.getMediaItemAt(index).mediaId
+                val song = songLookup[mediaId]
+                val resumePosition = song?.let(::savedResumePosition) ?: 0L
+                player.seekTo(index, resumePosition)
+                lastResumeMediaId = mediaId
+                lastResumeSaveAtMs = 0L
+            }
         }
     }
 
@@ -360,7 +380,26 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    private fun resumeKey(songId: Long): String = "track_position_$songId"
+
+    private fun savedResumePosition(song: Song): Long {
+        val saved = resumePreferences.getLong(resumeKey(song.id), 0L).coerceAtLeast(0L)
+        return if (song.durationMs > 0L && saved >= song.durationMs - 10_000L) 0L
+        else saved.coerceAtMost(song.durationMs.coerceAtLeast(0L))
+    }
+
+    private fun persistCurrentPosition(player: Player, force: Boolean = false) {
+        val mediaId = player.currentMediaItem?.mediaId ?: return
+        val song = songLookup[mediaId] ?: return
+        val now = SystemClock.elapsedRealtime()
+        if (!force && mediaId == lastResumeMediaId && now - lastResumeSaveAtMs < 5_000L) return
+        val position = if (player.playbackState == Player.STATE_ENDED) 0L else player.currentPosition.coerceAtLeast(0L)
+        resumePreferences.edit().putLong(resumeKey(song.id), position).apply()
+        lastResumeMediaId = mediaId
+        lastResumeSaveAtMs = now
+    }
     private fun syncState(player: Player) {
+        persistCurrentPosition(player)
         val mediaId = player.currentMediaItem?.mediaId
         val song = mediaId?.let(songLookup::get)
         val duration = player.duration.takeUnless { it == C.TIME_UNSET } ?: 0L
@@ -381,6 +420,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     }
 
     override fun onCleared() {
+        controller?.let { persistCurrentPosition(it, force = true) }
         controller?.removeListener(playerListener)
         releaseAudioEffects()
         MediaController.releaseFuture(controllerFuture)
