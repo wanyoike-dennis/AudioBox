@@ -95,15 +95,14 @@ fun AudioBoxApp(
     BackHandler(enabled = !showNowPlaying && selectedPlaylist != null) { selectedPlaylist = null }
     BackHandler(enabled = !showNowPlaying && selectedAlbum != null) { selectedAlbum = null }
     BackHandler(enabled = !showNowPlaying && selectedArtist != null) { selectedArtist = null }
+    BackHandler(enabled = !showNowPlaying && selectedTab in 5..6 && selectedAlbum == null && selectedArtist == null) { selectedTab = 0 }
 
     val tabs = listOf(
         LibraryTab("Library", Icons.Rounded.LibraryMusic),
         LibraryTab("Recent", Icons.Rounded.History),
         LibraryTab("Playlists", Icons.Rounded.QueueMusic),
         LibraryTab("Favorites", Icons.Rounded.FavoriteBorder),
-        LibraryTab("Search", Icons.Rounded.Search),
-        LibraryTab("Albums", Icons.Rounded.Album),
-        LibraryTab("Artists", Icons.Rounded.People)
+        LibraryTab("Search", Icons.Rounded.Search)
     )
 
     Scaffold(
@@ -204,7 +203,28 @@ fun AudioBoxApp(
                             Text("Press play.\nLeave the world behind.", color = Color.White, fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
-                    Spacer(Modifier.height(18.dp))
+                    Spacer(Modifier.height(14.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedButton(
+                            onClick = { selectedTab = 5; selectedAlbum = null; selectedArtist = null },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Emerald)
+                        ) {
+                            Icon(Icons.Rounded.Album, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Albums")
+                        }
+                        OutlinedButton(
+                            onClick = { selectedTab = 6; selectedAlbum = null; selectedArtist = null },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Emerald)
+                        ) {
+                            Icon(Icons.Rounded.People, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Artists")
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
                 }
 
                 if (selectedTab == 2 && selectedPlaylist == null) {
@@ -305,7 +325,14 @@ fun AudioBoxApp(
                     } else {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                when (selectedTab) { 1 -> "Recently played"; 3 -> "Favorite songs"; 4 -> "Search results"; else -> "Your songs" },
+                                when (selectedTab) {
+                                    1 -> "Recently played"
+                                    3 -> "Favorite songs"
+                                    4 -> "Search results"
+                                    5 -> "Album tracks"
+                                    6 -> "Artist tracks"
+                                    else -> "Your songs"
+                                },
                                 color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold
                             )
                             Text(
