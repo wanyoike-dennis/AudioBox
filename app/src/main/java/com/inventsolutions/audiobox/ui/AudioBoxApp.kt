@@ -319,6 +319,32 @@ fun AudioBoxApp(
                         else -> libraryState.songs
                     }
 
+                    if (selectedTab == 5 && selectedAlbum != null) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            ArtworkCover(visibleSongs.firstOrNull(), Modifier.size(116.dp).clip(RoundedCornerShape(14.dp)))
+                            Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                                Text("ALBUM", color = Emerald, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+                                Spacer(Modifier.height(5.dp))
+                                Text(visibleSongs.firstOrNull()?.artist ?: "Various artists", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                                Spacer(Modifier.height(4.dp))
+                                Text("\${visibleSongs.size} songs", color = TextSecondary, fontSize = 12.sp)
+                            }
+                        }
+                        Spacer(Modifier.height(16.dp))
+                    } else if (selectedTab == 6 && selectedArtist != null) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(92.dp).clip(CircleShape).background(SurfaceElevated), contentAlignment = Alignment.Center) {
+                                Text(selectedArtist?.firstOrNull()?.uppercase() ?: "?", color = Emerald, fontSize = 38.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                                Text("ARTIST", color = Emerald, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+                                Spacer(Modifier.height(5.dp))
+                                Text("\${visibleSongs.size} songs in your library", color = TextSecondary, fontSize = 13.sp)
+                            }
+                        }
+                        Spacer(Modifier.height(16.dp))
+                    }
+
                     if ((selectedTab == 2 && selectedPlaylist != null) ||
                         (selectedTab == 5 && selectedAlbum != null) ||
                         (selectedTab == 6 && selectedArtist != null)
