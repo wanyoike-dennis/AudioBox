@@ -19,8 +19,8 @@ class MusicPlaybackService : MediaSessionService() {
         super.onCreate()
         val audioSessionId = (getSystemService(Context.AUDIO_SERVICE) as AudioManager).generateAudioSessionId()
         val exoPlayer = ExoPlayer.Builder(this).build().apply {
-            setAudioSessionId(audioSessionId)
             setAudioAttributes(AudioAttributes.DEFAULT, true)
+            setAudioSessionId(audioSessionId)
             setHandleAudioBecomingNoisy(true)
             setWakeMode(C.WAKE_MODE_LOCAL)
         }
