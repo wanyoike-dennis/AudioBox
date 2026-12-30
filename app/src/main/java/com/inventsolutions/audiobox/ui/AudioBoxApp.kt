@@ -428,6 +428,44 @@ private fun PlaylistRow(playlist: MusicPlaylist, onClick: () -> Unit) {
 }
 
 @Composable
+private fun AlbumBrowseRow(album: String, songs: List<Song>, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface)
+            .clickable(onClick = onClick).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ArtworkCover(songs.firstOrNull(), Modifier.size(58.dp))
+        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+            Text(album, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(songs.firstOrNull()?.artist ?: "Various artists", color = TextSecondary, fontSize = 12.sp, maxLines = 1)
+            Text("${songs.size} tracks", color = Emerald, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+        }
+        Icon(Icons.Rounded.ChevronRight, contentDescription = "Open album", tint = TextSecondary)
+    }
+}
+
+@Composable
+private fun ArtistBrowseRow(artist: String, songCount: Int, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface)
+            .clickable(onClick = onClick).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier.size(52.dp).clip(CircleShape).background(Emerald.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Rounded.Person, contentDescription = null, tint = Emerald, modifier = Modifier.size(27.dp))
+        }
+        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+            Text(artist, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text("$songCount tracks", color = TextSecondary, fontSize = 12.sp)
+        }
+        Icon(Icons.Rounded.ChevronRight, contentDescription = "Open artist", tint = TextSecondary)
+    }
+}
+
+@Composable
 private fun SongRow(
     song: Song,
     isFavorite: Boolean,
