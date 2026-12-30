@@ -473,7 +473,7 @@ fun AudioBoxApp(
                             }
                         } else songs
                     }.let { songs ->
-                        if (selectedTab == 0 && searchQuery.isNotBlank()) {
+                        if (searchQuery.isNotBlank()) {
                             val query = searchQuery.trim()
                             songs.filter { song ->
                                 song.title.contains(query, true) ||
