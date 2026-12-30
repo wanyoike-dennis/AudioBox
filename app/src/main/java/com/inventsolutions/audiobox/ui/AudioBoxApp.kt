@@ -138,7 +138,40 @@ fun AudioBoxApp(
                             onToggleFavorite = { libraryViewModel.toggleFavorite(song.id) }
                         )
                     }
-
+                    Row(
+                        Modifier.fillMaxWidth().background(Color(0xFF080D0B)).padding(horizontal = 10.dp, vertical = 5.dp),
+                        horizontalArrangement = Arrangement.SpaceAround,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val navItems = listOf(
+                            Triple("Library", 0, Icons.Rounded.Home),
+                            Triple("Recent", 1, Icons.Rounded.History),
+                            Triple("Lists", 2, Icons.Rounded.QueueMusic),
+                            Triple("Saved", 3, Icons.Rounded.Favorite),
+                            Triple("Search", 9, Icons.Rounded.Search)
+                        )
+                        navItems.forEach { item ->
+                            val active = (item.second == selectedTab && !searchActive) || (item.second == 9 && searchActive)
+                            Column(
+                                Modifier.weight(1f).clickable {
+                                    if (item.second == 9) {
+                                        searchActive = true
+                                    } else {
+                                        searchActive = false
+                                        selectedTab = item.second
+                                        selectedPlaylist = null
+                                        selectedAlbum = null
+                                        selectedArtist = null
+                                    }
+                                }.padding(vertical = 3.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Icon(item.third, contentDescription = item.first,
+                                    tint = if (active) Emerald else TextSecondary, modifier = Modifier.size(19.dp))
+                                Text(item.first, color = if (active) Emerald else TextSecondary, fontSize = 9.sp)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -227,32 +260,48 @@ fun AudioBoxApp(
                         Icon(Icons.Rounded.Refresh, contentDescription = "Scan music", tint = Emerald)
                     }
                 }
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    singleLine = true,
-                    placeholder = { Text("Search songs, artists or albums", fontSize = 13.sp) },
-                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = TextSecondary) },
-                    trailingIcon = {
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { searchQuery = "" }) {
-                                Icon(Icons.Rounded.Close, contentDescription = "Clear search", tint = TextSecondary)
+                if (searchActive) {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        singleLine = true,
+                        placeholder = { Text("Search songs, artists or albums", fontSize = 13.sp) },
+                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = TextSecondary) },
+                        trailingIcon = {
+                            if (searchQuery.isNotEmpty()) {
+                                IconButton(onClick = { searchQuery = "" }) {
+                                    Icon(Icons.Rounded.Close, contentDescription = "Clear search", tint = TextSecondary)
+                                }
                             }
-                        }
-                    },
-                    shape = RoundedCornerShape(16.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Emerald,
-                        unfocusedBorderColor = SurfaceElevated,
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        cursorColor = Emerald,
-                        focusedContainerColor = Surface,
-                        unfocusedContainerColor = Surface
+                        },
+                        shape = RoundedCornerShape(16.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Emerald,
+                            unfocusedBorderColor = SurfaceElevated,
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            cursorColor = Emerald,
+                            focusedContainerColor = Surface,
+                            unfocusedContainerColor = Surface
+                        )
                     )
-                )
+    
+                }
                 Spacer(Modifier.height(if (isLandscape) 5.dp else 9.dp))
+                if (selectedTab == 0) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 7.dp, bottom = 5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(9.dp)
+                    ) {
+                        BrowseCategoryTile("Albums", Icons.Rounded.Album, Modifier.weight(1f), compact = isLandscape) {
+                            selectedTab = 5; selectedAlbum = null; selectedArtist = null
+                        }
+                        BrowseCategoryTile("Artists", Icons.Rounded.People, Modifier.weight(1f), compact = isLandscape) {
+                            selectedTab = 6; selectedAlbum = null; selectedArtist = null
+                        }
+                    }
+                }
                 androidx.compose.foundation.lazy.LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(end = 4.dp)
@@ -291,19 +340,6 @@ fun AudioBoxApp(
                                 borderColor = SurfaceElevated, selectedBorderColor = Emerald
                             )
                         )
-                    }
-                }
-                if (selectedTab == 0) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(top = 7.dp, bottom = 5.dp),
-                        horizontalArrangement = Arrangement.spacedBy(9.dp)
-                    ) {
-                        BrowseCategoryTile("Albums", Icons.Rounded.Album, Modifier.weight(1f), compact = isLandscape) {
-                            selectedTab = 5; selectedAlbum = null; selectedArtist = null
-                        }
-                        BrowseCategoryTile("Artists", Icons.Rounded.People, Modifier.weight(1f), compact = isLandscape) {
-                            selectedTab = 6; selectedAlbum = null; selectedArtist = null
-                        }
                     }
                 }
                 Spacer(Modifier.height(if (isLandscape) 3.dp else 7.dp))
@@ -999,23 +1035,22 @@ private fun PlaybackScrubber(
             }
     ) {
         val centerY = size.height / 2f
-        val thumbX = (size.width * fraction).coerceIn(0f, size.width)
-        drawLine(
-            color = SurfaceElevated,
-            start = androidx.compose.ui.geometry.Offset(0f, centerY),
-            end = androidx.compose.ui.geometry.Offset(size.width, centerY),
-            strokeWidth = 3.5.dp.toPx(),
-            cap = StrokeCap.Round
-        )
-        drawLine(
-            color = Emerald,
-            start = androidx.compose.ui.geometry.Offset(0f, centerY),
-            end = androidx.compose.ui.geometry.Offset(thumbX, centerY),
-            strokeWidth = 3.5.dp.toPx(),
-            cap = StrokeCap.Round
-        )
-        drawCircle(Emerald, radius = 5.5.dp.toPx(),
-            center = androidx.compose.ui.geometry.Offset(thumbX, centerY))
+        val count = 58
+        val gap = 3.dp.toPx()
+        val barWidth = ((size.width - gap * (count - 1)) / count).coerceAtLeast(1f)
+        val playedUntil = size.width * fraction
+        for (index in 0 until count) {
+            val wave = (0.22f + (kotlin.math.abs(kotlin.math.sin(index * 1.17f)) * 0.48f) +
+                (kotlin.math.abs(kotlin.math.cos(index * 0.43f)) * 0.22f)).coerceIn(0.18f, 0.92f)
+            val barHeight = size.height * wave
+            val x = index * (barWidth + gap)
+            val color = if (x <= playedUntil) Emerald else Color(0xFF46504D)
+            drawLine(color, androidx.compose.ui.geometry.Offset(x + barWidth / 2f, centerY - barHeight / 2f),
+                androidx.compose.ui.geometry.Offset(x + barWidth / 2f, centerY + barHeight / 2f),
+                strokeWidth = barWidth, cap = StrokeCap.Round)
+        }
+        drawCircle(Emerald, radius = 3.dp.toPx(),
+            center = androidx.compose.ui.geometry.Offset(playedUntil.coerceIn(0f, size.width), centerY))
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(formatDuration(positionMs), color = TextSecondary, fontSize = 11.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
