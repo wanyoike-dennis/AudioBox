@@ -144,26 +144,68 @@ fun AudioBoxApp(
                             onToggleFavorite = { libraryViewModel.toggleFavorite(song.id) }
                         )
                     }
-                    NavigationBar(containerColor = Surface) {
-                        tabs.forEachIndexed { index, tab ->
-                            NavigationBarItem(
-                                selected = selectedTab == index,
-                                onClick = {
-                                    selectedTab = index
-                                    selectedPlaylist = null
-                                    selectedAlbum = null
-                                    selectedArtist = null
-                                },
-                                icon = { Icon(tab.icon, contentDescription = tab.label) },
-                                label = { Text(tab.label) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = Emerald,
-                                    selectedTextColor = Emerald,
-                                    indicatorColor = Emerald.copy(alpha = 0.14f),
-                                    unselectedIconColor = TextSecondary,
-                                    unselectedTextColor = TextSecondary
+                    if (isLandscape) {
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .background(Surface)
+                                .windowInsetsPadding(WindowInsets.navigationBars)
+                                .height(54.dp),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            tabs.forEachIndexed { index, tab ->
+                                val selected = selectedTab == index
+                                Column(
+                                    Modifier.weight(1f).fillMaxHeight()
+                                        .clickable {
+                                            selectedTab = index
+                                            selectedPlaylist = null
+                                            selectedAlbum = null
+                                            selectedArtist = null
+                                        },
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        tab.icon,
+                                        contentDescription = tab.label,
+                                        tint = if (selected) Emerald else TextSecondary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(
+                                        tab.label,
+                                        color = if (selected) Emerald else TextSecondary,
+                                        fontSize = 9.sp,
+                                        lineHeight = 10.sp,
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        NavigationBar(containerColor = Surface) {
+                            tabs.forEachIndexed { index, tab ->
+                                NavigationBarItem(
+                                    selected = selectedTab == index,
+                                    onClick = {
+                                        selectedTab = index
+                                        selectedPlaylist = null
+                                        selectedAlbum = null
+                                        selectedArtist = null
+                                    },
+                                    icon = { Icon(tab.icon, contentDescription = tab.label) },
+                                    label = { Text(tab.label) },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = Emerald,
+                                        selectedTextColor = Emerald,
+                                        indicatorColor = Emerald.copy(alpha = 0.14f),
+                                        unselectedIconColor = TextSecondary,
+                                        unselectedTextColor = TextSecondary
+                                    )
                                 )
-                            )
+                            }
                         }
                     }
                 }
