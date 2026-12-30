@@ -2,6 +2,7 @@ package com.inventsolutions.audiobox.ui
 
 import android.Manifest
 import android.content.Intent
+import android.content.res.Configuration
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.os.Build
@@ -42,6 +43,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -83,6 +85,7 @@ fun AudioBoxApp(
     val libraryState by libraryViewModel.uiState.collectAsState()
     val playbackState by playbackViewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     val audioPermission = remember {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Manifest.permission.READ_MEDIA_AUDIO
@@ -219,12 +222,15 @@ fun AudioBoxApp(
         } else {
             Column(
                 Modifier.fillMaxSize().background(Color.Black).padding(padding)
-                    .padding(horizontal = 22.dp, vertical = 22.dp)
+                    .padding(horizontal = if (isLandscape) 24.dp else 22.dp,
+                        vertical = if (isLandscape) 8.dp else 22.dp)
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("AUDIOBOX", color = Emerald, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.2.sp)
-                        Spacer(Modifier.height(5.dp))
+                        if (!isLandscape) {
+                            Text("AUDIOBOX", color = Emerald, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.2.sp)
+                            Spacer(Modifier.height(5.dp))
+                        }
                         Text(
                             when (selectedTab) {
                                 1 -> "Recently played"
@@ -237,21 +243,22 @@ fun AudioBoxApp(
                                 8 -> "Ringtones"
                                 else -> "Your music"
                             },
-                            color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.35.sp
+                            color = Color.White, fontSize = if (isLandscape) 22.sp else 27.sp,
+                            fontWeight = FontWeight.SemiBold, letterSpacing = 0.35.sp
                         )
                     }
                 }
                 if (selectedTab == 0 || selectedTab == 7 || selectedTab == 8) {
                     if (selectedTab == 0) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            BrowseCategoryTile("Albums", Icons.Rounded.Album, Modifier.weight(1f)) {
+                            BrowseCategoryTile("Albums", Icons.Rounded.Album, Modifier.weight(1f), compact = isLandscape) {
                                 selectedTab = 5; selectedAlbum = null; selectedArtist = null
                             }
-                            BrowseCategoryTile("Artists", Icons.Rounded.People, Modifier.weight(1f)) {
+                            BrowseCategoryTile("Artists", Icons.Rounded.People, Modifier.weight(1f), compact = isLandscape) {
                                 selectedTab = 6; selectedAlbum = null; selectedArtist = null
                             }
                         }
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(if (isLandscape) 5.dp else 10.dp))
                     }
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface).padding(4.dp),
@@ -267,7 +274,7 @@ fun AudioBoxApp(
                                         selectedTab = targetTab
                                         selectedAlbum = null
                                         selectedArtist = null
-                                    }.padding(vertical = 10.dp),
+                                    }.padding(vertical = if (isLandscape) 6.dp else 10.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(label, color = if (selected) Color.Black else TextSecondary,
@@ -276,15 +283,15 @@ fun AudioBoxApp(
                         }
                     }
                     if (selectedTab == 0) {
-                        Spacer(Modifier.height(18.dp))
+                        Spacer(Modifier.height(if (isLandscape) 8.dp else 18.dp))
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text("All songs", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.weight(1f))
                             Text("${libraryState.songs.size} tracks", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                         }
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(if (isLandscape) 4.dp else 10.dp))
                     } else {
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(if (isLandscape) 4.dp else 10.dp))
                     }
                 } else if (selectedTab in 1..4) {
                     Spacer(Modifier.height(2.dp))
@@ -465,6 +472,7 @@ fun AudioBoxApp(
                             itemsIndexed(visibleSongs, key = { _, song -> song.id }) { index, song ->
                                 SongRow(
                                     song = song,
+                                    compact = isLandscape,
                                     isFavorite = song.id in libraryState.favoriteIds,
                                     playlistNames = libraryState.playlists.map { it.name },
                                     onClick = {
@@ -618,17 +626,18 @@ private fun BrowseCategoryTile(
     label: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
     onClick: () -> Unit
 ) {
     Row(
         modifier.clip(RoundedCornerShape(16.dp))
             .background(Surface)
             .clickable(onClick = onClick)
-            .padding(horizontal = 15.dp, vertical = 16.dp),
+            .padding(horizontal = 15.dp, vertical = if (compact) 8.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = Emerald, modifier = Modifier.size(23.dp))
-        Spacer(Modifier.width(10.dp))
+        Icon(icon, contentDescription = null, tint = Emerald, modifier = Modifier.size(if (compact) 19.dp else 23.dp))
+        Spacer(Modifier.width(if (compact) 7.dp else 10.dp))
         Text(label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.weight(1f))
         Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(18.dp))
@@ -666,6 +675,7 @@ private fun ArtistBrowseRow(artist: String, songCount: Int, onClick: () -> Unit)
 @Composable
 private fun SongRow(
     song: Song,
+    compact: Boolean = false,
     isFavorite: Boolean,
     playlistNames: List<String>,
     onClick: () -> Unit,
@@ -675,12 +685,12 @@ private fun SongRow(
     var menuExpanded by remember { mutableStateOf(false) }
     var playlistMenuExpanded by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 9.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = if (compact) 5.dp else 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(Modifier.weight(1f).clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
-            ArtworkCover(song, Modifier.size(54.dp))
-            Column(Modifier.weight(1f).padding(start = 13.dp, end = 8.dp)) {
+            ArtworkCover(song, Modifier.size(if (compact) 46.dp else 54.dp))
+            Column(Modifier.weight(1f).padding(start = if (compact) 10.dp else 13.dp, end = 8.dp)) {
                 Text(song.title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                 Text(song.artist, color = TextSecondary, fontSize = 12.sp, maxLines = 1)
             }
