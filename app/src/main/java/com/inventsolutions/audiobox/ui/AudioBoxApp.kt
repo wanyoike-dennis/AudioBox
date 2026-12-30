@@ -223,7 +223,7 @@ fun AudioBoxApp(
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("AUDIOBOX", color = Emerald, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.6.sp)
+                        Text("AUDIOBOX", color = Emerald, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.2.sp)
                         Spacer(Modifier.height(5.dp))
                         Text(
                             when (selectedTab) {
@@ -237,7 +237,7 @@ fun AudioBoxApp(
                                 8 -> "Ringtones"
                                 else -> "Your music"
                             },
-                            color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold
+                            color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.35.sp
                         )
                     }
                 }
@@ -675,12 +675,12 @@ private fun SongRow(
     var menuExpanded by remember { mutableStateOf(false) }
     var playlistMenuExpanded by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 7.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(Modifier.weight(1f).clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
-            ArtworkCover(song, Modifier.size(44.dp))
-            Column(Modifier.weight(1f).padding(start = 12.dp, end = 6.dp)) {
+            ArtworkCover(song, Modifier.size(54.dp))
+            Column(Modifier.weight(1f).padding(start = 13.dp, end = 8.dp)) {
                 Text(song.title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                 Text(song.artist, color = TextSecondary, fontSize = 12.sp, maxLines = 1)
             }
@@ -742,7 +742,7 @@ private fun NowPlayingScreen(
     ) {
         val landscape = maxWidth > maxHeight
         val availableHeight = maxHeight
-        val portraitArtworkSize = (availableHeight * 0.37f).coerceIn(210.dp, 310.dp)
+        val portraitArtworkSize = minOf(availableHeight * 0.39f, maxWidth * 0.68f).coerceIn(220.dp, 310.dp)
         if (landscape) {
             Row(
                 Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 12.dp),
@@ -871,13 +871,14 @@ private fun NowPlayingScreen(
                     ArtworkCover(
                         song,
                         Modifier.size(portraitArtworkSize)
-                            .clip(RoundedCornerShape(24.dp))
+                            .shadow(22.dp, RoundedCornerShape(26.dp))
+                            .clip(RoundedCornerShape(26.dp))
                     )
                 }
                 Spacer(Modifier.height(14.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(song?.let(::formattedTrackTitle) ?: "Nothing playing", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                        Text(song?.let(::formattedTrackTitle) ?: "Nothing playing", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp, maxLines = 2)
                         Spacer(Modifier.height(5.dp))
                         Text(song?.let(::displayArtist) ?: "Choose a song from your library", color = TextSecondary, fontSize = 14.sp, maxLines = 1)
                         song?.let { Text(trackTechnicalMetadata(it), color = TextSecondary.copy(alpha = 0.72f), fontSize = 10.sp, maxLines = 1) }
