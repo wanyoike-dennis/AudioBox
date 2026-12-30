@@ -28,6 +28,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -510,6 +511,7 @@ private fun MiniPlayer(
 
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp)
+            .shadow(7.dp, RoundedCornerShape(15.dp))
             .clip(RoundedCornerShape(15.dp))
             .background(SurfaceElevated)
     ) {
