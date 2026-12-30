@@ -169,6 +169,7 @@ fun AudioBoxApp(
                 onBassEnabled = playbackViewModel::setBassBoostEnabled,
                 onBassStrength = playbackViewModel::setBassStrength,
                 onBandLevel = playbackViewModel::setEqualizerBand,
+                onPresetSelected = playbackViewModel::applyEqualizerPreset,
                 modifier = Modifier.padding(padding)
             )
         } else if (showNowPlaying && showQueue) {
