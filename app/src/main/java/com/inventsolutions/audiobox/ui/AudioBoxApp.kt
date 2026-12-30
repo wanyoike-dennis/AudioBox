@@ -64,6 +64,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -225,7 +226,7 @@ fun AudioBoxApp(
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            "Press play.\\nLeave the world behind.",
+                            "Press play.\nLeave the world behind.",
                             color = Color.White,
                             fontSize = 23.sp,
                             lineHeight = 28.sp,
@@ -517,7 +518,8 @@ private fun ArtworkCover(
             Image(
                 bitmap = artwork!!,
                 contentDescription = song?.album?.takeIf { it.isNotBlank() } ?: "Album artwork",
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
             )
         } else {
             Icon(

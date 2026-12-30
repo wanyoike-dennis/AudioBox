@@ -2,6 +2,7 @@ package com.inventsolutions.audiobox.data.repository
 
 import android.content.ContentUris
 import android.content.Context
+import android.net.Uri
 import android.provider.MediaStore
 import com.inventsolutions.audiobox.data.model.Song
 
@@ -40,7 +41,7 @@ class MusicRepository(private val context: Context) {
                 val albumId = cursor.getLong(albumIdColumn)
                 val contentUri = ContentUris.withAppendedId(collection, id)
                 val albumArtUri = ContentUris.withAppendedId(
-                    MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI,
+                    Uri.parse("content://media/external/audio/albumart"),
                     albumId
                 )
 
