@@ -114,7 +114,15 @@ fun AudioBoxApp(
             if (!showNowPlaying) {
                 Column {
                     playbackState.currentSong?.let { song ->
-                        MiniPlayer(song, playbackState.isPlaying, { showNowPlaying = true }, playbackViewModel::togglePlayPause)
+                        MiniPlayer(
+                            song = song,
+                            state = playbackState,
+                            isFavorite = song.id in libraryState.favoriteIds,
+                            onOpen = { showNowPlaying = true },
+                            onPlayPause = playbackViewModel::togglePlayPause,
+                            onNext = playbackViewModel::skipToNext,
+                            onToggleFavorite = { libraryViewModel.toggleFavorite(song.id) }
+                        )
                     }
                     NavigationBar(containerColor = Surface) {
                         tabs.forEachIndexed { index, tab ->
@@ -127,7 +135,14 @@ fun AudioBoxApp(
                                     selectedArtist = null
                                 },
                                 icon = { Icon(tab.icon, contentDescription = tab.label) },
-                                label = { Text(tab.label) }
+                                label = { Text(tab.label) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = Emerald,
+                                    selectedTextColor = Emerald,
+                                    indicatorColor = Emerald.copy(alpha = 0.14f),
+                                    unselectedIconColor = TextSecondary,
+                                    unselectedTextColor = TextSecondary
+                                )
                             )
                         }
                     }
@@ -480,20 +495,60 @@ fun AudioBoxApp(
 }
 
 @Composable
-private fun MiniPlayer(song: Song, isPlaying: Boolean, onOpen: () -> Unit, onPlayPause: () -> Unit) {
-    Row(
+private fun MiniPlayer(
+    song: Song,
+    state: PlaybackUiState,
+    isFavorite: Boolean,
+    onOpen: () -> Unit,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onToggleFavorite: () -> Unit
+) {
+    val progress = if (state.durationMs > 0L) {
+        (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f)
+    } else 0f
+
+    Column(
         Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp)
-            .clip(RoundedCornerShape(15.dp)).background(SurfaceElevated)
-            .clickable(onClick = onOpen).padding(horizontal = 12.dp, vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .clip(RoundedCornerShape(15.dp))
+            .background(SurfaceElevated)
     ) {
-        ArtworkCover(song, Modifier.size(42.dp))
-        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Text(song.title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Text(song.artist, color = TextSecondary, fontSize = 11.sp, maxLines = 1)
+        // A quiet, live progress hairline separates playback controls from the library.
+        Box(Modifier.fillMaxWidth().height(2.dp).background(Emerald.copy(alpha = 0.16f))) {
+            Box(
+                Modifier.fillMaxWidth(progress).height(2.dp)
+                    .background(Emerald)
+            )
         }
-        IconButton(onClick = onPlayPause) {
-            Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, contentDescription = if (isPlaying) "Pause" else "Play", tint = Emerald, modifier = Modifier.size(28.dp))
+        Row(
+            Modifier.fillMaxWidth().clickable(onClick = onOpen)
+                .padding(start = 10.dp, end = 4.dp, top = 7.dp, bottom = 7.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ArtworkCover(song, Modifier.size(42.dp))
+            Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                Text(song.title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(song.artist, color = TextSecondary, fontSize = 11.sp, maxLines = 1)
+            }
+            IconButton(onClick = onToggleFavorite, modifier = Modifier.size(38.dp)) {
+                Icon(
+                    if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                    contentDescription = if (isFavorite) "Remove from favorites" else "Add to favorites",
+                    tint = if (isFavorite) Emerald else TextSecondary,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+            IconButton(onClick = onNext, modifier = Modifier.size(38.dp)) {
+                Icon(Icons.Rounded.SkipNext, contentDescription = "Next track", tint = Color.White, modifier = Modifier.size(23.dp))
+            }
+            IconButton(onClick = onPlayPause, modifier = Modifier.size(42.dp)) {
+                Icon(
+                    if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    contentDescription = if (state.isPlaying) "Pause" else "Play",
+                    tint = Emerald,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
         }
     }
 }
