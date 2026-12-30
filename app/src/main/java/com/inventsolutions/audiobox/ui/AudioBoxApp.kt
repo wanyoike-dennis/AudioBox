@@ -716,7 +716,8 @@ private fun NowPlayingScreen(
             )
     ) {
         val landscape = maxWidth > maxHeight
-        val portraitArtworkSize = (maxHeight * 0.37f).coerceIn(210.dp, 310.dp)
+        val availableHeight = maxHeight
+        val portraitArtworkSize = (availableHeight * 0.37f).coerceIn(210.dp, 310.dp)
         if (landscape) {
             Row(
                 Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 12.dp),
@@ -800,7 +801,7 @@ private fun NowPlayingScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Column(
-                    Modifier.fillMaxWidth().heightIn(max = maxHeight)
+                    Modifier.fillMaxWidth().heightIn(max = availableHeight)
                         .verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
