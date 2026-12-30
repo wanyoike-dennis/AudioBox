@@ -82,6 +82,7 @@ fun AudioBoxApp(
     var selectedAlbum by remember { mutableStateOf<String?>(null) }
     var selectedArtist by remember { mutableStateOf<String?>(null) }
     var searchQuery by remember { mutableStateOf("") }
+    var searchActive by remember { mutableStateOf(false) }
     val libraryState by libraryViewModel.uiState.collectAsState()
     val playbackState by playbackViewModel.uiState.collectAsState()
     val context = LocalContext.current
@@ -118,6 +119,7 @@ fun AudioBoxApp(
     BackHandler(enabled = !showNowPlaying && selectedPlaylist != null) { selectedPlaylist = null }
     BackHandler(enabled = !showNowPlaying && selectedAlbum != null) { selectedAlbum = null }
     BackHandler(enabled = !showNowPlaying && selectedArtist != null) { selectedArtist = null }
+    BackHandler(enabled = !showNowPlaying && searchActive) { searchActive = false; searchQuery = "" }
     BackHandler(enabled = !showNowPlaying && selectedTab in 5..8 && selectedAlbum == null && selectedArtist == null) { selectedTab = 0 }
 
     val tabs = listOf(
@@ -267,36 +269,16 @@ fun AudioBoxApp(
                         vertical = if (isLandscape) 8.dp else 22.dp)
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        if (!isLandscape) {
-                            Text("AUDIOBOX", color = Emerald, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.2.sp)
-                            Spacer(Modifier.height(5.dp))
+                    if (selectedTab == 0 && searchActive) {
+                        IconButton(onClick = { searchActive = false; searchQuery = "" }) {
+                            Icon(Icons.Rounded.ArrowBack, contentDescription = "Close search", tint = Color.White)
                         }
-                        Text(
-                            when (selectedTab) {
-                                1 -> "Recently played"
-                                2 -> selectedPlaylist ?: "Playlists"
-                                3 -> "Favorites"
-                                5 -> selectedAlbum ?: "Albums"
-                                6 -> selectedArtist ?: "Artists"
-                                7 -> "Voice notes"
-                                8 -> "Ringtones"
-                                else -> "Your music"
-                            },
-                            color = Color.White, fontSize = if (isLandscape) 22.sp else 27.sp,
-                            fontWeight = FontWeight.SemiBold, letterSpacing = 0.35.sp
-                        )
-                    }
-                }
-                if (selectedTab == 0 || selectedTab == 7 || selectedTab == 8) {
-                    if (selectedTab == 0) {
                         OutlinedTextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 46.dp),
                             singleLine = true,
-                            placeholder = { Text("Search songs, artists or albums", fontSize = 13.sp) },
-                            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = TextSecondary) },
+                            placeholder = { Text("Songs, artists or albums", fontSize = 13.sp) },
                             trailingIcon = {
                                 if (searchQuery.isNotEmpty()) {
                                     IconButton(onClick = { searchQuery = "" }) {
@@ -315,7 +297,37 @@ fun AudioBoxApp(
                                 unfocusedContainerColor = Surface
                             )
                         )
-                        Spacer(Modifier.height(if (isLandscape) 5.dp else 9.dp))
+                    } else {
+                        Column(Modifier.weight(1f)) {
+                            if (!isLandscape) {
+                                Text("AUDIOBOX", color = Emerald, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.2.sp)
+                                Spacer(Modifier.height(5.dp))
+                            }
+                            Text(
+                                when (selectedTab) {
+                                    1 -> "Recently played"
+                                    2 -> selectedPlaylist ?: "Playlists"
+                                    3 -> "Favorites"
+                                    5 -> selectedAlbum ?: "Albums"
+                                    6 -> selectedArtist ?: "Artists"
+                                    7 -> "Voice notes"
+                                    8 -> "Ringtones"
+                                    else -> "Your music"
+                                },
+                                color = Color.White, fontSize = if (isLandscape) 22.sp else 27.sp,
+                                fontWeight = FontWeight.SemiBold, letterSpacing = 0.35.sp
+                            )
+                        }
+                        if (selectedTab == 0) {
+                            IconButton(onClick = { searchActive = true }) {
+                                Icon(Icons.Rounded.Search, contentDescription = "Search music",
+                                    tint = Color.White, modifier = Modifier.size(25.dp))
+                            }
+                        }
+                    }
+                }
+                if (selectedTab == 0 || selectedTab == 7 || selectedTab == 8) {
+                    if (selectedTab == 0) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             BrowseCategoryTile("Albums", Icons.Rounded.Album, Modifier.weight(1f), compact = isLandscape) {
                                 selectedTab = 5; selectedAlbum = null; selectedArtist = null
@@ -449,6 +461,15 @@ fun AudioBoxApp(
                         7 -> libraryState.voiceNotes
                         8 -> libraryState.ringtones
                         else -> libraryState.songs
+                    }.let { songs ->
+                        if (selectedTab == 0 && searchActive && searchQuery.isNotBlank()) {
+                            val query = searchQuery.trim()
+                            songs.filter { song ->
+                                song.title.contains(query, true) ||
+                                    song.artist.contains(query, true) ||
+                                    song.album.contains(query, true)
+                            }
+                        } else songs
                     }.let { songs ->
                         if (selectedTab == 0 && searchQuery.isNotBlank()) {
                             val query = searchQuery.trim()
