@@ -53,7 +53,7 @@ class MusicRepository(private val context: Context) {
                 val duration = cursor.getLong(durationColumn)
                 val fileName = cursor.getString(nameColumn).orEmpty()
                 val path = cursor.getString(dataColumn).orEmpty()
-                if (duration <= 0L || AudioLibraryRules.isCacheFile(fileName, path)) continue
+                if (!AudioLibraryRules.isPlayableFile(fileName, path, duration)) continue
 
                 val category = AudioLibraryRules.category(fileName, path, duration)
                 val albumId = cursor.getLong(albumIdColumn)
