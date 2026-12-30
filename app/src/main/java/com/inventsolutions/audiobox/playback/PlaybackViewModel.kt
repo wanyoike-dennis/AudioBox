@@ -175,10 +175,10 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         if (sessionId <= 0) return
         runCatching {
             equalizer = Equalizer(0, sessionId)
-            bassBoost = BassBoost(0, sessionId)
+            bassBoost = runCatching { BassBoost(0, sessionId) }.getOrNull()
             val eq = equalizer ?: return
             val range = eq.bandLevelRange
-            val bands = (0 until eq.numberOfBands).map { index ->
+            val bands = (0 until eq.numberOfBands.toInt()).map { index ->
                 val centerHz = eq.getCenterFreq(index.toShort()) / 1000
                 val savedLevel = prefs.getInt("eq_band_$index", 0)
                 eq.setBandLevel(index.toShort(), savedLevel.coerceIn(range[0].toInt(), range[1].toInt()).toShort())
