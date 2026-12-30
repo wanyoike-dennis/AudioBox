@@ -11,6 +11,9 @@ class AudioLibraryRulesTest {
     fun cacheFilesAreRecognizedAndExcludedByPattern() {
         assertTrue(AudioLibraryRules.isCacheFile("AFANDE_IN_THE_BOX(128k).mp3.vm"))
         assertFalse(AudioLibraryRules.isCacheFile("AFANDE_IN_THE_BOX.mp3"))
+        assertFalse(AudioLibraryRules.isPlayableFile("AFANDE_IN_THE_BOX(128k).mp3.vm", "", 128_000L))
+        assertFalse(AudioLibraryRules.isPlayableFile("silent.mp3", "", 0L))
+        assertTrue(AudioLibraryRules.isPlayableFile("song.mp3", "/Music/", 180_000L))
     }
 
     @Test
