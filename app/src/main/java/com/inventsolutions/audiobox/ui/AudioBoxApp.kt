@@ -605,57 +605,204 @@ private fun NowPlayingScreen(
     modifier: Modifier = Modifier
 ) {
     val song = state.currentSong
-    Column(
-        modifier.fillMaxSize().background(Color.Black).verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 18.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+    val duration = state.durationMs.coerceAtLeast(1L)
+    val progress = state.positionMs.coerceIn(0L, duration).toFloat()
+
+    BoxWithConstraints(
+        modifier.fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF10251F), Color(0xFF080D0B), Color.Black),
+                    endY = constraints.maxHeight.toFloat()
+                )
+            )
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White) }
-            Text("NOW PLAYING", Modifier.weight(1f), color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-            IconButton(onClick = onOpenQueue) { Icon(Icons.Rounded.QueueMusic, contentDescription = "Open queue", tint = Color.White) }
-        }
-        Spacer(Modifier.height(22.dp))
-        ArtworkCover(song, Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(28.dp)))
-        Spacer(Modifier.height(28.dp))
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(song?.title ?: "Nothing playing", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Spacer(Modifier.height(5.dp))
-                Text(song?.artist ?: "Choose a song from your library", color = TextSecondary, fontSize = 14.sp, maxLines = 1)
+        val landscape = maxWidth > maxHeight
+        if (landscape) {
+            Row(
+                Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(30.dp)
+            ) {
+                Column(
+                    Modifier.weight(0.9f).fillMaxHeight(),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White)
+                        }
+                        Spacer(Modifier.weight(1f))
+                        Text("NOW PLAYING", color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    ArtworkCover(
+                        song,
+                        Modifier.fillMaxWidth().weight(1f, fill = false)
+                            .aspectRatio(1f).clip(RoundedCornerShape(24.dp))
+                    )
+                }
+                Column(
+                    Modifier.weight(1.1f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(song?.title ?: "Nothing playing", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                            Spacer(Modifier.height(6.dp))
+                            Text(song?.artist ?: "Choose a song from your library", color = TextSecondary, fontSize = 14.sp, maxLines = 1)
+                        }
+                        IconButton(onClick = onToggleFavorite, enabled = song != null) {
+                            Icon(if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                contentDescription = if (isFavorite) "Remove from favorites" else "Add to favorites",
+                                tint = if (isFavorite) Emerald else TextSecondary, modifier = Modifier.size(25.dp))
+                        }
+                    }
+                    Spacer(Modifier.height(22.dp))
+                    Slider(
+                        value = progress,
+                        onValueChange = { onSeek(it.toLong()) },
+                        valueRange = 0f..duration.toFloat(),
+                        enabled = song != null,
+                        colors = SliderDefaults.colors(thumbColor = Emerald, activeTrackColor = Emerald, inactiveTrackColor = SurfaceElevated)
+                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(formatDuration(state.positionMs), color = TextSecondary, fontSize = 11.sp)
+                        Text(formatDuration(state.durationMs), color = TextSecondary, fontSize = 11.sp)
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    PlaybackTransportControls(state, song != null, onPlayPause, onPrevious, onNext)
+                    Spacer(Modifier.height(8.dp))
+                    PlaybackModeControls(state, onShuffle, onRepeat, onOpenQueue)
+                }
             }
-            IconButton(onClick = onToggleFavorite, enabled = song != null) {
-                Icon(if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, contentDescription = if (isFavorite) "Remove from favorites" else "Add to favorites", tint = if (isFavorite) Emerald else TextSecondary, modifier = Modifier.size(25.dp))
+        } else {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                    .padding(horizontal = 26.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("NOW PLAYING", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                        Text("Playing from your library", color = TextSecondary, fontSize = 10.sp)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    IconButton(onClick = onOpenQueue) {
+                        Icon(Icons.Rounded.QueueMusic, contentDescription = "Open queue", tint = Color.White)
+                    }
+                }
+                Spacer(Modifier.height(22.dp))
+                Box(
+                    Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ArtworkCover(
+                        song,
+                        Modifier.fillMaxWidth().widthIn(max = 360.dp)
+                            .aspectRatio(1f).clip(RoundedCornerShape(26.dp))
+                    )
+                }
+                Spacer(Modifier.height(26.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(song?.title ?: "Nothing playing", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                        Spacer(Modifier.height(5.dp))
+                        Text(song?.artist ?: "Choose a song from your library", color = TextSecondary, fontSize = 14.sp, maxLines = 1)
+                    }
+                    IconButton(onClick = onToggleFavorite, enabled = song != null) {
+                        Icon(if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                            contentDescription = if (isFavorite) "Remove from favorites" else "Add to favorites",
+                            tint = if (isFavorite) Emerald else TextSecondary, modifier = Modifier.size(26.dp))
+                    }
+                }
+                Spacer(Modifier.height(18.dp))
+                Slider(
+                    value = progress,
+                    onValueChange = { onSeek(it.toLong()) },
+                    valueRange = 0f..duration.toFloat(),
+                    enabled = song != null,
+                    colors = SliderDefaults.colors(thumbColor = Emerald, activeTrackColor = Emerald, inactiveTrackColor = SurfaceElevated)
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(formatDuration(state.positionMs), color = TextSecondary, fontSize = 11.sp)
+                    Text(formatDuration(state.durationMs), color = TextSecondary, fontSize = 11.sp)
+                }
+                Spacer(Modifier.height(16.dp))
+                PlaybackTransportControls(state, song != null, onPlayPause, onPrevious, onNext)
+                Spacer(Modifier.height(14.dp))
+                PlaybackModeControls(state, onShuffle, onRepeat, onOpenQueue)
+                Spacer(Modifier.height(18.dp))
             }
         }
-        Spacer(Modifier.height(24.dp))
-        Slider(
-            value = state.positionMs.toFloat().coerceIn(0f, state.durationMs.toFloat().coerceAtLeast(1f)),
-            onValueChange = { onSeek(it.toLong()) },
-            valueRange = 0f..state.durationMs.toFloat().coerceAtLeast(1f),
-            enabled = song != null,
-            colors = SliderDefaults.colors(thumbColor = Emerald, activeTrackColor = Emerald, inactiveTrackColor = SurfaceElevated)
-        )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(formatDuration(state.positionMs), color = TextSecondary, fontSize = 11.sp)
-            Text(formatDuration(state.durationMs), color = TextSecondary, fontSize = 11.sp)
-        }
-        Spacer(Modifier.height(22.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onShuffle) { Icon(Icons.Rounded.Shuffle, contentDescription = "Shuffle", tint = if (state.shuffleEnabled) Emerald else TextSecondary, modifier = Modifier.size(23.dp)) }
-            IconButton(onClick = onPrevious, enabled = song != null) { Icon(Icons.Rounded.SkipPrevious, contentDescription = "Previous", tint = Color.White, modifier = Modifier.size(36.dp)) }
-            IconButton(onClick = onPlayPause, enabled = song != null, modifier = Modifier.size(68.dp).clip(CircleShape).background(Emerald)) {
-                Icon(if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, contentDescription = if (state.isPlaying) "Pause" else "Play", tint = Color.Black, modifier = Modifier.size(38.dp))
-            }
-            IconButton(onClick = onNext, enabled = song != null) { Icon(Icons.Rounded.SkipNext, contentDescription = "Next", tint = Color.White, modifier = Modifier.size(36.dp)) }
-            IconButton(onClick = onRepeat) {
-                Icon(if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, contentDescription = "Repeat", tint = if (state.repeatMode == Player.REPEAT_MODE_OFF) TextSecondary else Emerald, modifier = Modifier.size(23.dp))
-            }
-        }
-        Spacer(Modifier.height(28.dp))
     }
 }
 
+@Composable
+private fun PlaybackTransportControls(
+    state: PlaybackUiState,
+    enabled: Boolean,
+    onPlayPause: () -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit
+) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onPrevious, enabled = enabled, modifier = Modifier.size(54.dp)) {
+            Icon(Icons.Rounded.SkipPrevious, contentDescription = "Previous", tint = Color.White, modifier = Modifier.size(36.dp))
+        }
+        IconButton(
+            onClick = onPlayPause,
+            enabled = enabled,
+            modifier = Modifier.size(76.dp).clip(CircleShape).background(Emerald)
+        ) {
+            Icon(if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                contentDescription = if (state.isPlaying) "Pause" else "Play",
+                tint = Color.Black, modifier = Modifier.size(42.dp))
+        }
+        IconButton(onClick = onNext, enabled = enabled, modifier = Modifier.size(54.dp)) {
+            Icon(Icons.Rounded.SkipNext, contentDescription = "Next", tint = Color.White, modifier = Modifier.size(36.dp))
+        }
+    }
+}
+
+@Composable
+private fun PlaybackModeControls(
+    state: PlaybackUiState,
+    onShuffle: () -> Unit,
+    onRepeat: () -> Unit,
+    onOpenQueue: () -> Unit
+) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onShuffle) {
+            Icon(Icons.Rounded.Shuffle, contentDescription = "Shuffle",
+                tint = if (state.shuffleEnabled) Emerald else TextSecondary, modifier = Modifier.size(22.dp))
+        }
+        Spacer(Modifier.width(24.dp))
+        IconButton(onClick = onRepeat) {
+            Icon(if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+                contentDescription = "Repeat",
+                tint = if (state.repeatMode == Player.REPEAT_MODE_OFF) TextSecondary else Emerald,
+                modifier = Modifier.size(22.dp))
+        }
+        Spacer(Modifier.width(24.dp))
+        IconButton(onClick = onOpenQueue) {
+            Icon(Icons.Rounded.QueueMusic, contentDescription = "Open queue", tint = Color.White, modifier = Modifier.size(22.dp))
+        }
+    }
+}
 
 @Composable
 private fun QueueScreen(
