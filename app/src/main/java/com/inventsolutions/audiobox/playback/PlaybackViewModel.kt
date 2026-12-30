@@ -115,6 +115,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
 
     fun playQueue(songs: List<Song>, startIndex: Int) {
         if (songs.isEmpty() || startIndex !in songs.indices) return
+        controller?.let { persistCurrentPosition(it, force = true) }
         failedMediaIds.clear()
         songLookup = songs.associateBy { it.id.toString() }
         _uiState.value = _uiState.value.copy(
