@@ -197,6 +197,7 @@ fun AudioBoxApp(
                     EmptyLibraryState(
                         message = uiState.error ?: "Something went wrong.",
                         actionLabel = "Try again",
+                        modifier = Modifier.weight(1f),
                         onAction = {
                             if (ContextCompat.checkSelfPermission(context, audioPermission) == PackageManager.PERMISSION_GRANTED) {
                                 libraryViewModel.scanDevice()
@@ -224,6 +225,7 @@ fun AudioBoxApp(
                             "Scan your device to find music stored offline."
                         },
                         actionLabel = if (uiState.hasScanned) "Scan again" else "Scan device",
+                        modifier = Modifier.weight(1f),
                         onAction = {
                             if (ContextCompat.checkSelfPermission(context, audioPermission) == PackageManager.PERMISSION_GRANTED) {
                                 libraryViewModel.scanDevice()
@@ -242,10 +244,11 @@ fun AudioBoxApp(
 private fun EmptyLibraryState(
     message: String,
     actionLabel: String,
+    modifier: Modifier = Modifier,
     onAction: () -> Unit
 ) {
     Box(
-        modifier = Modifier.fillMaxWidth().weight(1f),
+        modifier = modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
