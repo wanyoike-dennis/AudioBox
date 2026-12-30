@@ -82,6 +82,12 @@ fun AudioBoxApp(
         } else permissionLauncher.launch(audioPermission)
     }
 
+    LaunchedEffect(Unit) {
+        if (ContextCompat.checkSelfPermission(context, audioPermission) == PackageManager.PERMISSION_GRANTED) {
+            libraryViewModel.scanDevice()
+        }
+    }
+
     BackHandler(enabled = showNowPlaying && showQueue) { showQueue = false }
     BackHandler(enabled = showNowPlaying && !showQueue) { showNowPlaying = false }
     BackHandler(enabled = !showNowPlaying && selectedPlaylist != null) { selectedPlaylist = null }
