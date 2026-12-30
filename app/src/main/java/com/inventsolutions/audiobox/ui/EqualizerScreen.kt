@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.inventsolutions.audiobox.core.theme.Emerald
 import com.inventsolutions.audiobox.core.theme.Surface
-import com.inventsolutions.audiobox.core.theme.SurfaceElevated
 import com.inventsolutions.audiobox.core.theme.TextSecondary
 import com.inventsolutions.audiobox.playback.PlaybackUiState
 import kotlin.math.roundToInt
@@ -103,7 +102,7 @@ fun EqualizerScreen(
                 Column(Modifier.fillMaxWidth().padding(18.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("5-BAND EQUALIZER", color = Color.White, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                            Text("EQUALIZER", color = Color.White, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
                             Text("Fine-tune the sound profile", color = TextSecondary, fontSize = 12.sp)
                         }
                         Switch(checked = state.equalizerEnabled, onCheckedChange = onEqualizerEnabled)
