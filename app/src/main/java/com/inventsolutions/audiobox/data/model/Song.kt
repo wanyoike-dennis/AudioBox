@@ -37,11 +37,12 @@ object AudioLibraryRules {
     fun isVoiceNote(fileName: String): Boolean =
         voiceNotePattern.containsMatchIn(fileName.substringBeforeLast('.', fileName))
 
-    fun category(fileName: String, path: String, durationMs: Long): AudioCategory {
+    fun category(fileName: String, path: String, durationMs: Long, title: String = ""): AudioCategory {
         if (isVoiceNote(fileName) || path.contains("WhatsApp Voice Notes", ignoreCase = true)) {
             return AudioCategory.VOICE_NOTE
         }
         if (durationMs < 45_000L ||
+            title.contains("ringtone", ignoreCase = true) ||
             fileName.contains("ringtone", ignoreCase = true) ||
             path.contains("ringtone", ignoreCase = true)
         ) {
