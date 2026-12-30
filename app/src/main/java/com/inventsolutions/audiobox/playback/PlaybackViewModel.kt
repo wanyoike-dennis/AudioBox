@@ -247,6 +247,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun applyEqualizerPreset(preset: String) {
+        if (preset == "Custom") return
         val bands = _uiState.value.equalizerBands
         if (bands.isEmpty()) return
         val updated = bands.map { band ->
@@ -275,6 +276,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                 when (value) {
                     is Boolean -> putBoolean(key, value)
                     is Int -> putInt(key, value)
+                    is String -> putString(key, value)
                 }
             }.apply()
     }
