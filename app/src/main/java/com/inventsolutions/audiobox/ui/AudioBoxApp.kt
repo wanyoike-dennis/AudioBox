@@ -200,6 +200,7 @@ fun AudioBoxApp(
                             color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold
                         )
                     }
+                }
                 if (selectedTab == 0 || selectedTab == 7 || selectedTab == 8) {
                     if (selectedTab == 0) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -248,8 +249,7 @@ fun AudioBoxApp(
                 } else if (selectedTab in 1..4) {
                     Spacer(Modifier.height(2.dp))
                 }
-                    Spacer(Modifier.height(2.dp))
-                }
+                Spacer(Modifier.height(2.dp))
 
                 if (selectedTab == 2 && selectedPlaylist == null) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
