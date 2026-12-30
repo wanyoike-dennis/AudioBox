@@ -707,6 +707,11 @@ private fun SongRow(
             }
         }
     }
+    Divider(
+        modifier = Modifier.padding(start = 68.dp, end = 4.dp),
+        color = SurfaceElevated.copy(alpha = 0.55f),
+        thickness = 0.7.dp
+    )
 }
 
 @Composable
