@@ -10,18 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -29,62 +18,38 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Repeat
-import androidx.compose.material.icons.rounded.RepeatOne
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.produceState
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.media3.common.Player
 import com.inventsolutions.audiobox.core.theme.Emerald
 import com.inventsolutions.audiobox.core.theme.Surface
 import com.inventsolutions.audiobox.core.theme.SurfaceElevated
 import com.inventsolutions.audiobox.core.theme.TextSecondary
+import com.inventsolutions.audiobox.data.model.MusicPlaylist
 import com.inventsolutions.audiobox.data.model.Song
-import com.inventsolutions.audiobox.playback.PlaybackViewModel
 import com.inventsolutions.audiobox.playback.PlaybackUiState
+import com.inventsolutions.audiobox.playback.PlaybackViewModel
 import com.inventsolutions.audiobox.ui.library.MusicLibraryViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
+
+private data class LibraryTab(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
 @Composable
 fun AudioBoxApp(
@@ -93,40 +58,37 @@ fun AudioBoxApp(
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var showNowPlaying by remember { mutableStateOf(false) }
+    var showCreatePlaylist by remember { mutableStateOf(false) }
+    var newPlaylistName by remember { mutableStateOf("") }
+    var playlistError by remember { mutableStateOf<String?>(null) }
+    var selectedPlaylist by remember { mutableStateOf<String?>(null) }
+    var searchQuery by remember { mutableStateOf("") }
     val libraryState by libraryViewModel.uiState.collectAsState()
     val playbackState by playbackViewModel.uiState.collectAsState()
     val context = LocalContext.current
 
     val audioPermission = remember {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            Manifest.permission.READ_MEDIA_AUDIO
-        } else {
-            Manifest.permission.READ_EXTERNAL_STORAGE
-        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Manifest.permission.READ_MEDIA_AUDIO
+        else Manifest.permission.READ_EXTERNAL_STORAGE
     }
-    val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) libraryViewModel.scanDevice()
     }
-
     fun requestScan() {
         if (ContextCompat.checkSelfPermission(context, audioPermission) == PackageManager.PERMISSION_GRANTED) {
             libraryViewModel.scanDevice()
-        } else {
-            permissionLauncher.launch(audioPermission)
-        }
+        } else permissionLauncher.launch(audioPermission)
     }
 
-    BackHandler(enabled = showNowPlaying) {
-        showNowPlaying = false
-    }
+    BackHandler(enabled = showNowPlaying) { showNowPlaying = false }
+    BackHandler(enabled = !showNowPlaying && selectedPlaylist != null) { selectedPlaylist = null }
 
     val tabs = listOf(
-        "Library" to Icons.Rounded.LibraryMusic,
-        "Albums" to Icons.Rounded.Album,
-        "Favorites" to Icons.Rounded.FavoriteBorder,
-        "Search" to Icons.Rounded.Search
+        LibraryTab("Library", Icons.Rounded.LibraryMusic),
+        LibraryTab("Recent", Icons.Rounded.History),
+        LibraryTab("Playlists", Icons.Rounded.QueueMusic),
+        LibraryTab("Favorites", Icons.Rounded.FavoriteBorder),
+        LibraryTab("Search", Icons.Rounded.Search)
     )
 
     Scaffold(
@@ -135,20 +97,15 @@ fun AudioBoxApp(
             if (!showNowPlaying) {
                 Column {
                     playbackState.currentSong?.let { song ->
-                        MiniPlayer(
-                            song = song,
-                            isPlaying = playbackState.isPlaying,
-                            onOpen = { showNowPlaying = true },
-                            onPlayPause = playbackViewModel::togglePlayPause
-                        )
+                        MiniPlayer(song, playbackState.isPlaying, { showNowPlaying = true }, playbackViewModel::togglePlayPause)
                     }
                     NavigationBar(containerColor = Surface) {
                         tabs.forEachIndexed { index, tab ->
                             NavigationBarItem(
                                 selected = selectedTab == index,
-                                onClick = { selectedTab = index },
-                                icon = { Icon(tab.second, contentDescription = tab.first) },
-                                label = { Text(tab.first) }
+                                onClick = { selectedTab = index; selectedPlaylist = null },
+                                icon = { Icon(tab.icon, contentDescription = tab.label) },
+                                label = { Text(tab.label) }
                             )
                         }
                     }
@@ -159,6 +116,8 @@ fun AudioBoxApp(
         if (showNowPlaying) {
             NowPlayingScreen(
                 state = playbackState,
+                isFavorite = playbackState.currentSong?.id in libraryState.favoriteIds,
+                onToggleFavorite = { playbackState.currentSong?.let { libraryViewModel.toggleFavorite(it.id) } },
                 onBack = { showNowPlaying = false },
                 onPlayPause = playbackViewModel::togglePlayPause,
                 onPrevious = playbackViewModel::skipToPrevious,
@@ -170,135 +129,264 @@ fun AudioBoxApp(
             )
         } else {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black)
-                    .padding(padding)
-                    .padding(horizontal = 22.dp, vertical = 24.dp)
+                Modifier.fillMaxSize().background(Color.Black).padding(padding)
+                    .padding(horizontal = 22.dp, vertical = 22.dp)
             ) {
-                Text(
-                    text = "AUDIOBOX",
-                    color = Emerald,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 3.sp
-                )
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    text = when (selectedTab) {
-                        1 -> "Your albums"
-                        2 -> "Your favorites"
-                        3 -> "Find your music"
-                        else -> "Your sound."
-                    },
-                    color = Color.White,
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Text("AUDIOBOX", color = Emerald, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "All your music, in one place.",
-                    color = TextSecondary,
-                    fontSize = 14.sp
+                    when (selectedTab) {
+                        1 -> "Played recently"
+                        2 -> selectedPlaylist ?: "Your playlists"
+                        3 -> "Your favorites"
+                        4 -> "Find your music"
+                        else -> "Your sound."
+                    },
+                    color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.Bold
                 )
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    when (selectedTab) {
+                        1 -> "Pick up where you left off."
+                        2 -> if (selectedPlaylist == null) "Your music, organized your way." else "Songs in this playlist."
+                        3 -> "The tracks you love, all together."
+                        4 -> "Search your offline music library."
+                        else -> "All your music, in one place."
+                    }, color = TextSecondary, fontSize = 13.sp
+                )
+                Spacer(Modifier.height(18.dp))
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(150.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(
-                            Brush.linearGradient(
-                                listOf(Emerald.copy(alpha = 0.30f), SurfaceElevated, Surface)
-                            )
-                        )
-                        .padding(20.dp),
-                    contentAlignment = Alignment.BottomStart
-                ) {
-                    Column {
-                        Text(
-                            "YOUR MUSIC. YOUR RULES.",
-                            color = Emerald,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.5.sp
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            "Press play.\nLeave the world behind.",
-                            color = Color.White,
-                            fontSize = 23.sp,
-                            lineHeight = 28.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(24.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        "Your songs",
-                        color = Color.White,
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = if (libraryState.hasScanned) "${libraryState.songs.size} TRACKS" else "ON DEVICE",
-                        color = Emerald,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                Spacer(Modifier.height(12.dp))
-
-                when {
-                    libraryState.isLoading -> {
-                        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                            Text("Scanning your music…", color = TextSecondary)
+                if (selectedTab == 0) {
+                    Box(
+                        Modifier.fillMaxWidth().height(132.dp).clip(RoundedCornerShape(22.dp))
+                            .background(Brush.linearGradient(listOf(Emerald.copy(alpha = 0.30f), SurfaceElevated, Surface)))
+                            .padding(18.dp),
+                        contentAlignment = Alignment.BottomStart
+                    ) {
+                        Column {
+                            Text("YOUR MUSIC. YOUR RULES.", color = Emerald, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                            Spacer(Modifier.height(7.dp))
+                            Text("Press play.\nLeave the world behind.", color = Color.White, fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
-                    libraryState.error != null -> {
-                        EmptyLibraryState(
-                            message = libraryState.error ?: "Something went wrong.",
-                            actionLabel = "Try again",
-                            modifier = Modifier.weight(1f),
-                            onAction = ::requestScan
-                        )
-                    }
-                    libraryState.songs.isNotEmpty() -> {
-                        LazyColumn(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                    Spacer(Modifier.height(18.dp))
+                }
+
+                if (selectedTab == 2 && selectedPlaylist == null) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        Button(
+                            onClick = { newPlaylistName = ""; playlistError = null; showCreatePlaylist = true },
+                            colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = Color.Black)
                         ) {
-                            items(libraryState.songs, key = { it.id }) { song ->
-                                val index = libraryState.songs.indexOf(song)
-                                SongRow(
-                                    song = song,
-                                    onClick = {
-                                        playbackViewModel.playQueue(libraryState.songs, index)
-                                        showNowPlaying = true
-                                    }
-                                )
+                            Icon(Icons.Rounded.PlaylistAdd, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("New playlist", fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    if (libraryState.playlists.isEmpty()) {
+                        EmptyLibraryState("Create your first playlist to organize your music.", "Create playlist", Modifier.weight(1f)) {
+                            showCreatePlaylist = true
+                        }
+                    } else {
+                        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            items(libraryState.playlists, key = { it.name }) { playlist ->
+                                PlaylistRow(playlist) { selectedPlaylist = playlist.name }
                             }
                         }
                     }
-                    else -> {
-                        EmptyLibraryState(
-                            message = if (libraryState.hasScanned) {
-                                "No music files found on this device."
-                            } else {
-                                "Scan your device to find music stored offline."
-                            },
-                            actionLabel = if (libraryState.hasScanned) "Scan again" else "Scan device",
-                            modifier = Modifier.weight(1f),
-                            onAction = ::requestScan
+                } else {
+                    if (selectedTab == 4) {
+                        OutlinedTextField(
+                            value = searchQuery, onValueChange = { searchQuery = it },
+                            modifier = Modifier.fillMaxWidth(), singleLine = true,
+                            placeholder = { Text("Songs, artists, albums") }
                         )
+                        Spacer(Modifier.height(10.dp))
                     }
+                    val visibleSongs = when (selectedTab) {
+                        1 -> libraryState.recentlyPlayedIds.mapNotNull { id -> libraryState.songs.find { it.id == id } }
+                        2 -> libraryState.songs.filter { it.id in (libraryState.playlists.find { p -> p.name == selectedPlaylist }?.songIds ?: emptySet()) }
+                        3 -> libraryState.songs.filter { it.id in libraryState.favoriteIds }
+                        4 -> libraryState.songs.filter {
+                            val q = searchQuery.trim()
+                            q.isNotEmpty() && (it.title.contains(q, true) || it.artist.contains(q, true) || it.album.contains(q, true))
+                        }
+                        else -> libraryState.songs
+                    }
+
+                    if (selectedTab == 2 && selectedPlaylist != null) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { selectedPlaylist = null }) {
+                                Icon(Icons.Rounded.ArrowBack, contentDescription = "All playlists", tint = Color.White)
+                            }
+                            Text("${visibleSongs.size} songs", color = TextSecondary, fontSize = 12.sp)
+                        }
+                    } else {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                when (selectedTab) { 1 -> "Recently played"; 3 -> "Favorite songs"; 4 -> "Search results"; else -> "Your songs" },
+                                color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                if (selectedTab == 3) "${visibleSongs.size} SAVED" else "${visibleSongs.size} TRACKS",
+                                color = Emerald, fontSize = 10.sp, fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    when {
+                        libraryState.isLoading -> Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                            Text("Scanning your music…", color = TextSecondary)
+                        }
+                        libraryState.error != null -> EmptyLibraryState(
+                            libraryState.error ?: "Something went wrong.", "Try again", Modifier.weight(1f), ::requestScan
+                        )
+                        visibleSongs.isNotEmpty() -> LazyColumn(
+                            Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(visibleSongs, key = { it.id }) { song ->
+                                SongRow(
+                                    song = song,
+                                    isFavorite = song.id in libraryState.favoriteIds,
+                                    playlistNames = libraryState.playlists.map { it.name },
+                                    onClick = {
+                                        val queue = if (selectedTab == 0) libraryState.songs else visibleSongs
+                                        playbackViewModel.playQueue(queue, queue.indexOfFirst { it.id == song.id })
+                                        libraryViewModel.recordSongPlayed(song.id)
+                                        showNowPlaying = true
+                                    },
+                                    onToggleFavorite = { libraryViewModel.toggleFavorite(song.id) },
+                                    onAddToPlaylist = { libraryViewModel.addSongToPlaylist(it, song.id) }
+                                )
+                            }
+                        }
+                        else -> {
+                            val message = when (selectedTab) {
+                                1 -> "Songs you play will appear here."
+                                2 -> "This playlist is empty. Add songs from your library menu."
+                                3 -> "Your favorite songs will appear here."
+                                4 -> "No matching songs found."
+                                else -> if (libraryState.hasScanned) "No music files found on this device." else "Scan your device to find music stored offline."
+                            }
+                            EmptyLibraryState(message, if (selectedTab == 0) "Scan device" else "Go to library", Modifier.weight(1f)) {
+                                if (selectedTab == 0) requestScan() else selectedTab = 0
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showCreatePlaylist) {
+        AlertDialog(
+            onDismissRequest = { showCreatePlaylist = false },
+            containerColor = Surface,
+            title = { Text("Create playlist", color = Color.White) },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = newPlaylistName,
+                        onValueChange = { newPlaylistName = it; playlistError = null },
+                        singleLine = true,
+                        label = { Text("Playlist name") },
+                        placeholder = { Text("e.g. Road trip") }
+                    )
+                    playlistError?.let {
+                        Spacer(Modifier.height(6.dp))
+                        Text(it, color = Color(0xFFFF7777), fontSize = 12.sp)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (libraryViewModel.createPlaylist(newPlaylistName)) {
+                        showCreatePlaylist = false
+                        selectedTab = 2
+                    } else playlistError = "Enter a unique playlist name."
+                }) { Text("Create", color = Emerald) }
+            },
+            dismissButton = { TextButton(onClick = { showCreatePlaylist = false }) { Text("Cancel", color = TextSecondary) } }
+        )
+    }
+}
+
+@Composable
+private fun MiniPlayer(song: Song, isPlaying: Boolean, onOpen: () -> Unit, onPlayPause: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().background(SurfaceElevated).clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ArtworkCover(song, Modifier.size(42.dp))
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(song.title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(song.artist, color = TextSecondary, fontSize = 11.sp, maxLines = 1)
+        }
+        IconButton(onClick = onPlayPause) {
+            Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, contentDescription = if (isPlaying) "Pause" else "Play", tint = Emerald, modifier = Modifier.size(28.dp))
+        }
+    }
+}
+
+@Composable
+private fun PlaylistRow(playlist: MusicPlaylist, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface)
+            .clickable(onClick = onClick).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(Emerald.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.QueueMusic, contentDescription = null, tint = Emerald)
+        }
+        Column(Modifier.weight(1f).padding(start = 14.dp)) {
+            Text(playlist.name, color = Color.White, fontWeight = FontWeight.SemiBold)
+            Text("${playlist.songIds.size} songs", color = TextSecondary, fontSize = 12.sp)
+        }
+        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = TextSecondary)
+    }
+}
+
+@Composable
+private fun SongRow(
+    song: Song,
+    isFavorite: Boolean,
+    playlistNames: List<String>,
+    onClick: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onAddToPlaylist: (String) -> Unit
+) {
+    var menuExpanded by remember { mutableStateOf(false) }
+    var playlistMenuExpanded by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface).padding(horizontal = 10.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(Modifier.weight(1f).clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
+            ArtworkCover(song, Modifier.size(46.dp))
+            Column(Modifier.weight(1f).padding(start = 12.dp, end = 6.dp)) {
+                Text(song.title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                Text(song.artist, color = TextSecondary, fontSize = 12.sp, maxLines = 1)
+            }
+            Text(formatDuration(song.durationMs), color = TextSecondary, fontSize = 11.sp)
+        }
+        IconButton(onClick = onToggleFavorite) {
+            Icon(if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, contentDescription = if (isFavorite) "Remove from favorites" else "Add to favorites", tint = if (isFavorite) Emerald else TextSecondary, modifier = Modifier.size(20.dp))
+        }
+        Box {
+            IconButton(onClick = { menuExpanded = true }) {
+                Icon(Icons.Rounded.MoreVert, contentDescription = "Song options", tint = TextSecondary)
+            }
+            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                DropdownMenuItem(
+                    text = { Text(if (playlistNames.isEmpty()) "Create a playlist first" else "Add to playlist") },
+                    onClick = { menuExpanded = false; if (playlistNames.isNotEmpty()) playlistMenuExpanded = true },
+                    leadingIcon = { Icon(Icons.Rounded.PlaylistAdd, contentDescription = null) }
+                )
+            }
+            DropdownMenu(expanded = playlistMenuExpanded, onDismissRequest = { playlistMenuExpanded = false }) {
+                playlistNames.forEach { name ->
+                    DropdownMenuItem(text = { Text(name) }, onClick = { onAddToPlaylist(name); playlistMenuExpanded = false })
                 }
             }
         }
@@ -306,41 +394,10 @@ fun AudioBoxApp(
 }
 
 @Composable
-private fun MiniPlayer(
-    song: Song,
-    isPlaying: Boolean,
-    onOpen: () -> Unit,
-    onPlayPause: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(SurfaceElevated)
-            .clickable(onClick = onOpen)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        ArtworkCover(song, Modifier.size(42.dp))
-        Column(
-            modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
-        ) {
-            Text(song.title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Text(song.artist, color = TextSecondary, fontSize = 11.sp, maxLines = 1)
-        }
-        IconButton(onClick = onPlayPause) {
-            Icon(
-                imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                contentDescription = if (isPlaying) "Pause" else "Play",
-                tint = Emerald,
-                modifier = Modifier.size(28.dp)
-            )
-        }
-    }
-}
-
-@Composable
 private fun NowPlayingScreen(
     state: PlaybackUiState,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
     onBack: () -> Unit,
     onPlayPause: () -> Unit,
     onPrevious: () -> Unit,
@@ -352,131 +409,50 @@ private fun NowPlayingScreen(
 ) {
     val song = state.currentSong
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Color.Black)
-            .verticalScroll(rememberScrollState())
+        modifier.fillMaxSize().background(Color.Black).verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White)
-            }
-            Text(
-                "NOW PLAYING",
-                modifier = Modifier.weight(1f),
-                color = TextSecondary,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 2.sp
-            )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White) }
+            Text("NOW PLAYING", Modifier.weight(1f), color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
             Spacer(Modifier.width(48.dp))
         }
-
         Spacer(Modifier.height(22.dp))
-        ArtworkCover(
-            song = song,
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1f)
-                .clip(RoundedCornerShape(28.dp))
-        )
-        Spacer(Modifier.height(30.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    song?.title ?: "Nothing playing",
-                    color = Color.White,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1
-                )
+        ArtworkCover(song, Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(28.dp)))
+        Spacer(Modifier.height(28.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(song?.title ?: "Nothing playing", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 Spacer(Modifier.height(5.dp))
-                Text(
-                    song?.artist ?: "Choose a song from your library",
-                    color = TextSecondary,
-                    fontSize = 14.sp,
-                    maxLines = 1
-                )
+                Text(song?.artist ?: "Choose a song from your library", color = TextSecondary, fontSize = 14.sp, maxLines = 1)
             }
-            Icon(
-                Icons.Rounded.FavoriteBorder,
-                contentDescription = "Add to favorites",
-                tint = TextSecondary,
-                modifier = Modifier.size(24.dp)
-            )
+            IconButton(onClick = onToggleFavorite, enabled = song != null) {
+                Icon(if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, contentDescription = if (isFavorite) "Remove from favorites" else "Add to favorites", tint = if (isFavorite) Emerald else TextSecondary, modifier = Modifier.size(25.dp))
+            }
         }
-
-        Spacer(Modifier.height(26.dp))
+        Spacer(Modifier.height(24.dp))
         Slider(
             value = state.positionMs.toFloat().coerceIn(0f, state.durationMs.toFloat().coerceAtLeast(1f)),
             onValueChange = { onSeek(it.toLong()) },
             valueRange = 0f..state.durationMs.toFloat().coerceAtLeast(1f),
             enabled = song != null,
-            colors = SliderDefaults.colors(
-                thumbColor = Emerald,
-                activeTrackColor = Emerald,
-                inactiveTrackColor = SurfaceElevated
-            )
+            colors = SliderDefaults.colors(thumbColor = Emerald, activeTrackColor = Emerald, inactiveTrackColor = SurfaceElevated)
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(formatDuration(state.positionMs), color = TextSecondary, fontSize = 11.sp)
             Text(formatDuration(state.durationMs), color = TextSecondary, fontSize = 11.sp)
         }
-
         Spacer(Modifier.height(22.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onShuffle) {
-                Icon(
-                    Icons.Rounded.Shuffle,
-                    contentDescription = "Shuffle",
-                    tint = if (state.shuffleEnabled) Emerald else TextSecondary,
-                    modifier = Modifier.size(23.dp)
-                )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onShuffle) { Icon(Icons.Rounded.Shuffle, contentDescription = "Shuffle", tint = if (state.shuffleEnabled) Emerald else TextSecondary, modifier = Modifier.size(23.dp)) }
+            IconButton(onClick = onPrevious, enabled = song != null) { Icon(Icons.Rounded.SkipPrevious, contentDescription = "Previous", tint = Color.White, modifier = Modifier.size(36.dp)) }
+            IconButton(onClick = onPlayPause, enabled = song != null, modifier = Modifier.size(68.dp).clip(CircleShape).background(Emerald)) {
+                Icon(if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, contentDescription = if (state.isPlaying) "Pause" else "Play", tint = Color.Black, modifier = Modifier.size(38.dp))
             }
-            IconButton(onClick = onPrevious, enabled = song != null) {
-                Icon(Icons.Rounded.SkipPrevious, contentDescription = "Previous", tint = Color.White, modifier = Modifier.size(36.dp))
-            }
-            IconButton(
-                onClick = onPlayPause,
-                enabled = song != null,
-                modifier = Modifier
-                    .size(68.dp)
-                    .clip(CircleShape)
-                    .background(Emerald)
-            ) {
-                Icon(
-                    if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    contentDescription = if (state.isPlaying) "Pause" else "Play",
-                    tint = Color.Black,
-                    modifier = Modifier.size(38.dp)
-                )
-            }
-            IconButton(onClick = onNext, enabled = song != null) {
-                Icon(Icons.Rounded.SkipNext, contentDescription = "Next", tint = Color.White, modifier = Modifier.size(36.dp))
-            }
+            IconButton(onClick = onNext, enabled = song != null) { Icon(Icons.Rounded.SkipNext, contentDescription = "Next", tint = Color.White, modifier = Modifier.size(36.dp)) }
             IconButton(onClick = onRepeat) {
-                Icon(
-                    if (state.repeatMode == androidx.media3.common.Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-                    contentDescription = "Repeat",
-                    tint = if (state.repeatMode == androidx.media3.common.Player.REPEAT_MODE_OFF) TextSecondary else Emerald,
-                    modifier = Modifier.size(23.dp)
-                )
+                Icon(if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, contentDescription = "Repeat", tint = if (state.repeatMode == Player.REPEAT_MODE_OFF) TextSecondary else Emerald, modifier = Modifier.size(23.dp))
             }
         }
         Spacer(Modifier.height(28.dp))
@@ -484,136 +460,45 @@ private fun NowPlayingScreen(
 }
 
 @Composable
-private fun ArtworkCover(
-    song: Song?,
-    modifier: Modifier = Modifier
-) {
+private fun ArtworkCover(song: Song?, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val artwork by produceState<ImageBitmap?>(
-        initialValue = null,
-        key1 = song?.albumArtUri
-    ) {
+    val artwork by produceState<ImageBitmap?>(initialValue = null, key1 = song?.albumArtUri) {
         value = withContext(Dispatchers.IO) {
             song?.albumArtUri?.let { uri ->
                 runCatching {
-                    context.contentResolver.openInputStream(uri)?.use { stream ->
-                        BitmapFactory.decodeStream(stream)?.asImageBitmap()
-                    }
+                    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
                 }.getOrNull()
             }
         }
     }
-
     Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(
-                Brush.linearGradient(
-                    listOf(Emerald.copy(alpha = 0.32f), SurfaceElevated, Surface)
-                )
-            ),
+        modifier.clip(RoundedCornerShape(18.dp)).background(
+            Brush.linearGradient(listOf(Emerald.copy(alpha = 0.32f), SurfaceElevated, Surface))
+        ),
         contentAlignment = Alignment.Center
     ) {
         if (artwork != null) {
-            Image(
-                bitmap = artwork!!,
-                contentDescription = song?.album?.takeIf { it.isNotBlank() } ?: "Album artwork",
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
-        } else {
-            Icon(
-                Icons.Rounded.MusicNote,
-                contentDescription = null,
-                tint = Emerald,
-                modifier = Modifier.size(76.dp)
-            )
-        }
+            Image(bitmap = artwork!!, contentDescription = song?.album?.takeIf { it.isNotBlank() } ?: "Album artwork", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        } else Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = Emerald, modifier = Modifier.size(76.dp))
     }
 }
 
 @Composable
-private fun EmptyLibraryState(
-    message: String,
-    actionLabel: String,
-    modifier: Modifier = Modifier,
-    onAction: () -> Unit
-) {
-    Box(
-        modifier = modifier.fillMaxWidth(),
-        contentAlignment = Alignment.Center
-    ) {
+private fun EmptyLibraryState(message: String, actionLabel: String, modifier: Modifier = Modifier, onAction: () -> Unit) {
+    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(
-                Icons.Rounded.LibraryMusic,
-                contentDescription = null,
-                tint = Emerald,
-                modifier = Modifier.size(40.dp)
-            )
+            Icon(Icons.Rounded.LibraryMusic, contentDescription = null, tint = Emerald, modifier = Modifier.size(40.dp))
             Spacer(Modifier.height(14.dp))
             Text(message, color = TextSecondary, fontSize = 13.sp)
             Spacer(Modifier.height(18.dp))
-            Button(
-                onClick = onAction,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Emerald,
-                    contentColor = Color.Black
-                )
-            ) {
+            Button(onClick = onAction, colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = Color.Black)) {
                 Text(actionLabel, fontWeight = FontWeight.SemiBold)
             }
         }
     }
 }
 
-@Composable
-private fun SongRow(
-    song: Song,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(Surface)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        ArtworkCover(song, Modifier.size(44.dp))
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 12.dp, end = 8.dp)
-        ) {
-            Text(
-                song.title,
-                color = Color.White,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1
-            )
-            Text(
-                song.artist,
-                color = TextSecondary,
-                fontSize = 12.sp,
-                maxLines = 1
-            )
-        }
-        Text(
-            formatDuration(song.durationMs),
-            color = TextSecondary,
-            fontSize = 11.sp
-        )
-    }
-}
-
 private fun formatDuration(durationMs: Long): String {
     val totalSeconds = durationMs.coerceAtLeast(0L) / 1_000
-    return String.format(
-        Locale.getDefault(),
-        "%d:%02d",
-        totalSeconds / 60,
-        totalSeconds % 60
-    )
+    return String.format(Locale.getDefault(), "%d:%02d", totalSeconds / 60, totalSeconds % 60)
 }

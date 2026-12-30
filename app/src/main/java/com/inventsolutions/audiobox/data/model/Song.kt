@@ -11,3 +11,8 @@ data class Song(
     val contentUri: Uri,
     val albumArtUri: Uri?
 )
+
+data class MusicPlaylist(
+    val name: String,
+    val songIds: Set<Long>
+)
