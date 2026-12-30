@@ -459,7 +459,9 @@ fun AudioBoxApp(
 @Composable
 private fun MiniPlayer(song: Song, isPlaying: Boolean, onOpen: () -> Unit, onPlayPause: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(SurfaceElevated).clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(15.dp)).background(SurfaceElevated)
+            .clickable(onClick = onOpen).padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         ArtworkCover(song, Modifier.size(42.dp))
@@ -476,8 +478,8 @@ private fun MiniPlayer(song: Song, isPlaying: Boolean, onOpen: () -> Unit, onPla
 @Composable
 private fun PlaylistRow(playlist: MusicPlaylist, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface)
-            .clickable(onClick = onClick).padding(16.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface)
+            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(Emerald.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
@@ -531,7 +533,7 @@ private fun SongRow(
     var menuExpanded by remember { mutableStateOf(false) }
     var playlistMenuExpanded by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface).padding(horizontal = 10.dp, vertical = 9.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface.copy(alpha = 0.72f)).padding(horizontal = 9.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(Modifier.weight(1f).clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
