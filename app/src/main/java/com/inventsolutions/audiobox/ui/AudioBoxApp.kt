@@ -1,12 +1,14 @@
 package com.inventsolutions.audiobox.ui
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -33,6 +35,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -45,6 +48,7 @@ import com.inventsolutions.audiobox.core.theme.Emerald
 import com.inventsolutions.audiobox.core.theme.Surface
 import com.inventsolutions.audiobox.core.theme.SurfaceElevated
 import com.inventsolutions.audiobox.core.theme.TextSecondary
+import com.inventsolutions.audiobox.data.model.AudioLibraryRules
 import com.inventsolutions.audiobox.data.model.MusicPlaylist
 import com.inventsolutions.audiobox.data.model.Song
 import com.inventsolutions.audiobox.playback.PlaybackUiState
@@ -174,6 +178,18 @@ fun AudioBoxApp(
                 onShuffle = playbackViewModel::toggleShuffle,
                 onRepeat = playbackViewModel::cycleRepeatMode,
                 onOpenQueue = { showQueue = true },
+                onShare = {
+                    playbackState.currentSong?.let { current ->
+                        runCatching {
+                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "audio/*"
+                                putExtra(Intent.EXTRA_STREAM, current.contentUri)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            context.startActivity(Intent.createChooser(shareIntent, "Share audio"))
+                        }
+                    }
+                },
                 modifier = Modifier.padding(padding)
             )
         } else {
@@ -682,11 +698,14 @@ private fun NowPlayingScreen(
     onShuffle: () -> Unit,
     onRepeat: () -> Unit,
     onOpenQueue: () -> Unit,
+    onShare: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val song = state.currentSong
     val duration = state.durationMs.coerceAtLeast(1L)
     val progress = state.positionMs.coerceIn(0L, duration).toFloat()
+    var optionsExpanded by remember { mutableStateOf(false) }
+    var showTrackDetails by remember { mutableStateOf(false) }
 
     BoxWithConstraints(
         modifier.fillMaxSize()
@@ -715,6 +734,23 @@ private fun NowPlayingScreen(
                         }
                         Spacer(Modifier.weight(1f))
                         Text("NOW PLAYING", color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                        Box {
+                            IconButton(onClick = { optionsExpanded = true }, enabled = song != null) {
+                                Icon(Icons.Rounded.MoreVert, contentDescription = "Track options", tint = Color.White)
+                            }
+                            DropdownMenu(expanded = optionsExpanded, onDismissRequest = { optionsExpanded = false }) {
+                                DropdownMenuItem(
+                                    text = { Text("Track details") },
+                                    leadingIcon = { Icon(Icons.Rounded.Info, contentDescription = null) },
+                                    onClick = { optionsExpanded = false; showTrackDetails = true }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Share audio") },
+                                    leadingIcon = { Icon(Icons.Rounded.Share, contentDescription = null) },
+                                    onClick = { optionsExpanded = false; onShare() }
+                                )
+                            }
+                        }
                     }
                     Spacer(Modifier.height(8.dp))
                     ArtworkCover(
@@ -729,9 +765,10 @@ private fun NowPlayingScreen(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(song?.title ?: "Nothing playing", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                            Text(song?.let(::formattedTrackTitle) ?: "Nothing playing", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold, maxLines = 2)
                             Spacer(Modifier.height(6.dp))
-                            Text(song?.artist ?: "Choose a song from your library", color = TextSecondary, fontSize = 14.sp, maxLines = 1)
+                            Text(song?.let(::displayArtist) ?: "Choose a song from your library", color = TextSecondary, fontSize = 14.sp, maxLines = 1)
+                            song?.let { Text(trackTechnicalMetadata(it), color = TextSecondary.copy(alpha = 0.72f), fontSize = 10.sp, maxLines = 1) }
                         }
                         IconButton(onClick = onToggleFavorite, enabled = song != null) {
                             Icon(if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
@@ -773,9 +810,23 @@ private fun NowPlayingScreen(
                         Text("Playing from your library", color = TextSecondary, fontSize = 10.sp)
                     }
                     Spacer(Modifier.weight(1f))
-                    IconButton(onClick = onOpenQueue) {
-                        Icon(Icons.Rounded.QueueMusic, contentDescription = "Open queue", tint = Color.White)
-                    }
+                        Box {
+                            IconButton(onClick = { optionsExpanded = true }, enabled = song != null) {
+                                Icon(Icons.Rounded.MoreVert, contentDescription = "Track options", tint = Color.White)
+                            }
+                            DropdownMenu(expanded = optionsExpanded, onDismissRequest = { optionsExpanded = false }) {
+                                DropdownMenuItem(
+                                    text = { Text("Track details") },
+                                    leadingIcon = { Icon(Icons.Rounded.Info, contentDescription = null) },
+                                    onClick = { optionsExpanded = false; showTrackDetails = true }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Share audio") },
+                                    leadingIcon = { Icon(Icons.Rounded.Share, contentDescription = null) },
+                                    onClick = { optionsExpanded = false; onShare() }
+                                )
+                            }
+                        }
                 }
                 Spacer(Modifier.height(10.dp))
                 Box(
@@ -791,9 +842,10 @@ private fun NowPlayingScreen(
                 Spacer(Modifier.height(14.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(song?.title ?: "Nothing playing", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                        Text(song?.let(::formattedTrackTitle) ?: "Nothing playing", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold, maxLines = 2)
                         Spacer(Modifier.height(5.dp))
-                        Text(song?.artist ?: "Choose a song from your library", color = TextSecondary, fontSize = 14.sp, maxLines = 1)
+                        Text(song?.let(::displayArtist) ?: "Choose a song from your library", color = TextSecondary, fontSize = 14.sp, maxLines = 1)
+                        song?.let { Text(trackTechnicalMetadata(it), color = TextSecondary.copy(alpha = 0.72f), fontSize = 10.sp, maxLines = 1) }
                     }
                     IconButton(onClick = onToggleFavorite, enabled = song != null) {
                         Icon(if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
@@ -820,6 +872,28 @@ private fun NowPlayingScreen(
                 Spacer(Modifier.height(8.dp))
             }
         }
+    }
+    if (showTrackDetails && song != null) {
+        AlertDialog(
+            onDismissRequest = { showTrackDetails = false },
+            title = { Text("Track details") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text(formattedTrackTitle(song), fontWeight = FontWeight.SemiBold)
+                    Text("Artist  ·  ${displayArtist(song)}")
+                    Text("Album  ·  ${song.album.ifBlank { "Unknown album" }}")
+                    Text("File  ·  ${song.fileName.ifBlank { "Local audio" }}")
+                    Text("Duration  ·  ${formatDuration(song.durationMs)}")
+                    Text(trackTechnicalMetadata(song))
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showTrackDetails = false }) { Text("Done", color = Emerald) }
+            },
+            containerColor = Surface,
+            titleContentColor = Color.White,
+            textContentColor = TextSecondary
+        )
     }
 }
 
@@ -982,8 +1056,30 @@ private fun ArtworkCover(song: Song?, modifier: Modifier = Modifier) {
     ) {
         if (artwork != null) {
             Image(bitmap = artwork!!, contentDescription = song?.album?.takeIf { it.isNotBlank() } ?: "Album artwork", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        } else Text(monogram, color = Color.White.copy(alpha = 0.9f),
-            fontSize = 18.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        } else {
+            Canvas(Modifier.fillMaxSize()) {
+                val center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+                val radius = size.minDimension * 0.39f
+                drawCircle(Color.Black.copy(alpha = 0.20f), radius = radius, center = center)
+                for (groove in 1..8) {
+                    drawCircle(
+                        color = Color.White.copy(alpha = if (groove % 2 == 0) 0.075f else 0.045f),
+                        radius = radius * (0.30f + groove * 0.085f),
+                        center = center,
+                        style = Stroke(width = size.minDimension * 0.0035f)
+                    )
+                }
+                drawCircle(Color.Black.copy(alpha = 0.30f), radius = radius * 0.16f, center = center)
+                drawCircle(Emerald.copy(alpha = 0.75f), radius = radius * 0.035f, center = center)
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(monogram, color = Color.White.copy(alpha = 0.96f),
+                    fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 3.sp)
+                Spacer(Modifier.height(8.dp))
+                Text(song?.album?.takeIf { it.isNotBlank() }?.uppercase(Locale.getDefault()) ?: "AUDIOBOX SESSIONS",
+                    color = Color.White.copy(alpha = 0.65f), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp, maxLines = 1)
+            }
+        }
     }
 }
 
@@ -1005,4 +1101,21 @@ private fun EmptyLibraryState(message: String, actionLabel: String, modifier: Mo
 private fun formatDuration(durationMs: Long): String {
     val totalSeconds = durationMs.coerceAtLeast(0L) / 1_000
     return String.format(Locale.getDefault(), "%d:%02d", totalSeconds / 60, totalSeconds % 60)
+}
+
+ 
+private fun formattedTrackTitle(song: Song): String {
+    val source = song.title.ifBlank { song.fileName.substringBeforeLast('.') }
+    return AudioLibraryRules.cleanTitle(source)
+}
+
+private fun displayArtist(song: Song): String =
+    song.artist.takeIf { it.isNotBlank() && !it.equals("unknown artist", true) } ?: "Local track"
+
+private fun trackTechnicalMetadata(song: Song): String {
+    val raw = "${song.fileName} ${song.title}"
+    val bitrate = Regex("(?i)(\\d{2,4})\\s*k").find(raw)?.groupValues?.getOrNull(1)
+    val format = song.fileName.substringAfterLast('.', "").uppercase(Locale.ROOT)
+        .takeIf { it in setOf("MP3", "M4A", "AAC", "FLAC", "WAV", "OGG", "OPUS") } ?: "LOCAL AUDIO"
+    return listOfNotNull(bitrate?.let { "$it kbps" }, "Local $format").joinToString(" · ")
 }
