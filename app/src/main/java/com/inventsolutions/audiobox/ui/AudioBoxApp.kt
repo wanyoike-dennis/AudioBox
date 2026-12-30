@@ -216,8 +216,17 @@ fun AudioBoxApp(
                 Spacer(Modifier.height(18.dp))
 
                 if (selectedTab == 0) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        BrowseCategoryTile("Albums", Icons.Rounded.Album, Modifier.weight(1f)) {
+                            selectedTab = 5; selectedAlbum = null; selectedArtist = null
+                        }
+                        BrowseCategoryTile("Artists", Icons.Rounded.People, Modifier.weight(1f)) {
+                            selectedTab = 6; selectedAlbum = null; selectedArtist = null
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface).padding(4.dp),
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface).padding(4.dp).background(Surface).padding(4.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         listOf("Music", "Voice Notes", "Ringtones").forEachIndexed { index, label ->
@@ -388,7 +397,7 @@ fun AudioBoxApp(
                             }
                             Text("${visibleSongs.size} songs", color = TextSecondary, fontSize = 12.sp)
                         }
-                    } else {
+                    } else if (selectedTab != 0) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 when (selectedTab) {
