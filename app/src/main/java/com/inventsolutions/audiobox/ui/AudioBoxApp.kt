@@ -796,12 +796,10 @@ private fun NowPlayingScreen(
             }
         } else {
             Box(Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 12.dp)) {
-                Column(
-                    Modifier.align(Alignment.Center).fillMaxWidth().heightIn(max = availableHeight)
-                        .verticalScroll(rememberScrollState()),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                Row(
+                    Modifier.align(Alignment.TopCenter).fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onBack) {
                         Icon(Icons.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White)
                     }
@@ -811,24 +809,29 @@ private fun NowPlayingScreen(
                         Text("Playing from your library", color = TextSecondary, fontSize = 10.sp)
                     }
                     Spacer(Modifier.weight(1f))
-                        Box {
-                            IconButton(onClick = { optionsExpanded = true }, enabled = song != null) {
-                                Icon(Icons.Rounded.MoreVert, contentDescription = "Track options", tint = Color.White)
-                            }
-                            DropdownMenu(expanded = optionsExpanded, onDismissRequest = { optionsExpanded = false }) {
-                                DropdownMenuItem(
-                                    text = { Text("Track details") },
-                                    leadingIcon = { Icon(Icons.Rounded.Info, contentDescription = null) },
-                                    onClick = { optionsExpanded = false; showTrackDetails = true }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Share audio") },
-                                    leadingIcon = { Icon(Icons.Rounded.Share, contentDescription = null) },
-                                    onClick = { optionsExpanded = false; onShare() }
-                                )
-                            }
+                    Box {
+                        IconButton(onClick = { optionsExpanded = true }, enabled = song != null) {
+                            Icon(Icons.Rounded.MoreVert, contentDescription = "Track options", tint = Color.White)
                         }
+                        DropdownMenu(expanded = optionsExpanded, onDismissRequest = { optionsExpanded = false }) {
+                            DropdownMenuItem(
+                                text = { Text("Track details") },
+                                leadingIcon = { Icon(Icons.Rounded.Info, contentDescription = null) },
+                                onClick = { optionsExpanded = false; showTrackDetails = true }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Share audio") },
+                                leadingIcon = { Icon(Icons.Rounded.Share, contentDescription = null) },
+                                onClick = { optionsExpanded = false; onShare() }
+                            )
+                        }
+                    }
                 }
+                Column(
+                    Modifier.align(Alignment.Center).fillMaxWidth().heightIn(max = availableHeight - 64.dp)
+                        .verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
                 Spacer(Modifier.height(10.dp))
                 Box(
                     Modifier.fillMaxWidth(),
