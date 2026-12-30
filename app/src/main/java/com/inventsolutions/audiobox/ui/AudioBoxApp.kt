@@ -184,49 +184,20 @@ fun AudioBoxApp(
                             color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold
                         )
                     }
+                if (selectedTab == 0 || selectedTab == 7 || selectedTab == 8) {
                     if (selectedTab == 0) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        BrowseCategoryTile("Albums", Icons.Rounded.Album, Modifier.weight(1f)) {
-                            selectedTab = 5; selectedAlbum = null; selectedArtist = null
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            BrowseCategoryTile("Albums", Icons.Rounded.Album, Modifier.weight(1f)) {
+                                selectedTab = 5; selectedAlbum = null; selectedArtist = null
+                            }
+                            BrowseCategoryTile("Artists", Icons.Rounded.People, Modifier.weight(1f)) {
+                                selectedTab = 6; selectedAlbum = null; selectedArtist = null
+                            }
                         }
-                        BrowseCategoryTile("Artists", Icons.Rounded.People, Modifier.weight(1f)) {
-                            selectedTab = 6; selectedAlbum = null; selectedArtist = null
-                        }
+                        Spacer(Modifier.height(10.dp))
                     }
-                    Spacer(Modifier.height(10.dp))
-                        IconButton(onClick = ::requestScan) {
-                            Icon(Icons.Rounded.Refresh, contentDescription = "Rescan music", tint = Emerald)
-                        }
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    when (selectedTab) {
-                        1 -> "Pick up where you left off."
-                        2 -> if (selectedPlaylist == null) "Your music, organized your way." else "Songs in this playlist."
-                        3 -> "The tracks you love, all together."
-                        4 -> "Find music stored on your device."
-                        5 -> if (selectedAlbum == null) "Your collection, cover to cover." else "Album collection"
-                        6 -> if (selectedArtist == null) "The artists behind your soundtrack." else "Artist collection"
-                        7 -> "WhatsApp voice notes, kept together."
-                        8 -> "Short clips and ringtones, separate from music."
-                        else -> "Everything you love, in one place."
-                    }, color = TextSecondary, fontSize = 13.sp
-                )
-                Spacer(Modifier.height(18.dp))
-
-                if (selectedTab == 0) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        BrowseCategoryTile("Albums", Icons.Rounded.Album, Modifier.weight(1f)) {
-                            selectedTab = 5; selectedAlbum = null; selectedArtist = null
-                        }
-                        BrowseCategoryTile("Artists", Icons.Rounded.People, Modifier.weight(1f)) {
-                            selectedTab = 6; selectedAlbum = null; selectedArtist = null
-                        }
-                    }
-                    Spacer(Modifier.height(10.dp))
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface).padding(4.dp).background(Surface).padding(4.dp),
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface).padding(4.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         listOf("Music", "Voice Notes", "Ringtones").forEachIndexed { index, label ->
@@ -247,14 +218,20 @@ fun AudioBoxApp(
                             }
                         }
                     }
-                    Spacer(Modifier.height(18.dp))
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("All songs", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.weight(1f))
-                        Text("${libraryState.songs.size} tracks", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    if (selectedTab == 0) {
+                        Spacer(Modifier.height(18.dp))
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("All songs", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.weight(1f))
+                            Text("${libraryState.songs.size} tracks", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        Spacer(Modifier.height(10.dp))
+                    } else {
+                        Spacer(Modifier.height(10.dp))
                     }
-                    Spacer(Modifier.height(10.dp))
                 } else if (selectedTab in 1..4) {
+                    Spacer(Modifier.height(2.dp))
+                }
                     Spacer(Modifier.height(2.dp))
                 }
 
