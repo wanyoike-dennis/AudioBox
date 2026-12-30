@@ -294,12 +294,18 @@ fun AudioBoxApp(
                         Modifier.fillMaxWidth().padding(top = 7.dp, bottom = 5.dp),
                         horizontalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
-                        BrowseCategoryTile("Albums", Icons.Rounded.Album, Modifier.weight(1f), compact = isLandscape) {
-                            selectedTab = 5; selectedAlbum = null; selectedArtist = null
-                        }
-                        BrowseCategoryTile("Artists", Icons.Rounded.People, Modifier.weight(1f), compact = isLandscape) {
-                            selectedTab = 6; selectedAlbum = null; selectedArtist = null
-                        }
+                        ReferenceBrowseTile(
+                            "Albums",
+                            "${libraryState.songs.map { it.album.trim() }.filter { it.isNotBlank() }.distinct().size} collections",
+                            Icons.Rounded.Album,
+                            Modifier.weight(1f)
+                        ) { selectedTab = 5; selectedAlbum = null; selectedArtist = null }
+                        ReferenceBrowseTile(
+                            "Artists",
+                            "${libraryState.songs.map { it.artist.trim() }.filter { it.isNotBlank() && !it.equals("Unknown artist", true) }.distinct().size} sources",
+                            Icons.Rounded.People,
+                            Modifier.weight(1f)
+                        ) { selectedTab = 6; selectedAlbum = null; selectedArtist = null }
                     }
                 }
                 androidx.compose.foundation.lazy.LazyRow(
@@ -705,6 +711,33 @@ private fun PlaylistRow(playlist: MusicPlaylist, onClick: () -> Unit) {
             Text("${playlist.songIds.size} songs", color = TextSecondary, fontSize = 12.sp)
         }
         Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = TextSecondary)
+    }
+}
+
+@Composable
+private fun ReferenceBrowseTile(
+    title: String,
+    subtitle: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier.clip(RoundedCornerShape(13.dp)).background(Surface)
+            .clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier.size(28.dp).clip(CircleShape).background(Emerald.copy(alpha = 0.13f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = Emerald, modifier = Modifier.size(15.dp))
+        }
+        Column(Modifier.weight(1f).padding(start = 8.dp)) {
+            Text(title, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, color = TextSecondary, fontSize = 8.sp, maxLines = 1)
+        }
+        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(14.dp))
     }
 }
 
