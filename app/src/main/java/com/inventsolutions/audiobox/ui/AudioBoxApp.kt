@@ -617,6 +617,7 @@ private fun NowPlayingScreen(
             )
     ) {
         val landscape = maxWidth > maxHeight
+        val portraitArtworkSize = (maxHeight * 0.37f).coerceIn(210.dp, 310.dp)
         if (landscape) {
             Row(
                 Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 12.dp),
@@ -696,18 +697,18 @@ private fun NowPlayingScreen(
                         Icon(Icons.Rounded.QueueMusic, contentDescription = "Open queue", tint = Color.White)
                     }
                 }
-                Spacer(Modifier.height(22.dp))
+                Spacer(Modifier.height(10.dp))
                 Box(
-                    Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    Modifier.fillMaxWidth(),
                     contentAlignment = Alignment.Center
                 ) {
                     ArtworkCover(
                         song,
-                        Modifier.fillMaxWidth().widthIn(max = 360.dp)
-                            .aspectRatio(1f).clip(RoundedCornerShape(26.dp))
+                        Modifier.size(portraitArtworkSize)
+                            .clip(RoundedCornerShape(24.dp))
                     )
                 }
-                Spacer(Modifier.height(26.dp))
+                Spacer(Modifier.height(14.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(song?.title ?: "Nothing playing", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold, maxLines = 2)
@@ -720,7 +721,7 @@ private fun NowPlayingScreen(
                             tint = if (isFavorite) Emerald else TextSecondary, modifier = Modifier.size(26.dp))
                     }
                 }
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(10.dp))
                 Slider(
                     value = progress,
                     onValueChange = { onSeek(it.toLong()) },
@@ -732,11 +733,11 @@ private fun NowPlayingScreen(
                     Text(formatDuration(state.positionMs), color = TextSecondary, fontSize = 11.sp)
                     Text(formatDuration(state.durationMs), color = TextSecondary, fontSize = 11.sp)
                 }
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(8.dp))
                 PlaybackTransportControls(state, song != null, onPlayPause, onPrevious, onNext)
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(6.dp))
                 PlaybackModeControls(state, onShuffle, onRepeat, onOpenQueue)
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(8.dp))
             }
         }
     }
