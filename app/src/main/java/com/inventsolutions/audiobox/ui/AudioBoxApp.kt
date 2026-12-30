@@ -207,28 +207,33 @@ fun AudioBoxApp(
                 Spacer(Modifier.height(18.dp))
 
                 if (selectedTab == 0) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        BrowseCategoryTile("Albums", Icons.Rounded.Album, Modifier.weight(1f)) {
-                            selectedTab = 5; selectedAlbum = null; selectedArtist = null
-                        }
-                        BrowseCategoryTile("Artists", Icons.Rounded.People, Modifier.weight(1f)) {
-                            selectedTab = 6; selectedAlbum = null; selectedArtist = null
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface).padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        listOf("Music", "Voice Notes", "Ringtones").forEachIndexed { index, label ->
+                            val targetTab = when (index) { 1 -> 7; 2 -> 8; else -> 0 }
+                            val selected = selectedTab == targetTab
+                            Box(
+                                Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
+                                    .background(if (selected) Emerald else Color.Transparent)
+                                    .clickable {
+                                        selectedTab = targetTab
+                                        selectedAlbum = null
+                                        selectedArtist = null
+                                    }.padding(vertical = 10.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(label, color = if (selected) Color.Black else TextSecondary,
+                                    fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            }
                         }
                     }
-                    Spacer(Modifier.height(10.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        BrowseCategoryTile("Voice", Icons.Rounded.Mic, Modifier.weight(1f)) {
-                            selectedTab = 7; selectedAlbum = null; selectedArtist = null
-                        }
-                        BrowseCategoryTile("Ringtones", Icons.Rounded.NotificationsActive, Modifier.weight(1f)) {
-                            selectedTab = 8; selectedAlbum = null; selectedArtist = null
-                        }
-                    }
-                    Spacer(Modifier.height(22.dp))
+                    Spacer(Modifier.height(18.dp))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("All songs", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.weight(1f))
-                        Text("\${libraryState.songs.size} TRACKS", color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        Text("${libraryState.songs.size} tracks", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     }
                     Spacer(Modifier.height(10.dp))
                 } else if (selectedTab in 1..4) {
@@ -404,9 +409,9 @@ fun AudioBoxApp(
                             libraryState.error ?: "Something went wrong.", "Try again", Modifier.weight(1f), ::requestScan
                         )
                         visibleSongs.isNotEmpty() -> LazyColumn(
-                            Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)
+                            Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)
                         ) {
-                            items(visibleSongs, key = { it.id }) { song ->
+                            itemsIndexed(visibleSongs, key = { _, song -> song.id }) { index, song ->
                                 SongRow(
                                     song = song,
                                     isFavorite = song.id in libraryState.favoriteIds,
@@ -420,6 +425,10 @@ fun AudioBoxApp(
                                     onToggleFavorite = { libraryViewModel.toggleFavorite(song.id) },
                                     onAddToPlaylist = { libraryViewModel.addSongToPlaylist(it, song.id) }
                                 )
+                                if (index < visibleSongs.lastIndex) {
+                                    Box(Modifier.fillMaxWidth().padding(start = 58.dp).height(1.dp)
+                                        .background(Color.White.copy(alpha = 0.07f)))
+                                }
                             }
                         }
                         else -> {
@@ -574,11 +583,11 @@ private fun SongRow(
     var menuExpanded by remember { mutableStateOf(false) }
     var playlistMenuExpanded by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface.copy(alpha = 0.72f)).padding(horizontal = 9.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(Modifier.weight(1f).clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
-            ArtworkCover(song, Modifier.size(46.dp))
+            ArtworkCover(song, Modifier.size(44.dp))
             Column(Modifier.weight(1f).padding(start = 12.dp, end = 6.dp)) {
                 Text(song.title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                 Text(song.artist, color = TextSecondary, fontSize = 12.sp, maxLines = 1)
@@ -904,15 +913,25 @@ private fun ArtworkCover(song: Song?, modifier: Modifier = Modifier) {
             }
         }
     }
+    val palettes = listOf(
+        listOf(Color(0xFF174D43), Color(0xFF102B36)),
+        listOf(Color(0xFF49335F), Color(0xFF1C2344)),
+        listOf(Color(0xFF76502D), Color(0xFF30251D)),
+        listOf(Color(0xFF28506A), Color(0xFF172A45)),
+        listOf(Color(0xFF65404A), Color(0xFF30212F))
+    )
+    val paletteIndex = ((song?.title?.hashCode() ?: 0) and Int.MAX_VALUE) % palettes.size
+    val monogram = song?.title.orEmpty().split(Regex("\\s+"))
+        .filter { it.isNotBlank() }.take(2).mapNotNull { it.firstOrNull()?.uppercaseChar() }
+        .joinToString("").ifBlank { "♪" }
     Box(
-        modifier.clip(RoundedCornerShape(18.dp)).background(
-            Brush.linearGradient(listOf(Emerald.copy(alpha = 0.32f), SurfaceElevated, Surface))
-        ),
+        modifier.clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(palettes[paletteIndex])),
         contentAlignment = Alignment.Center
     ) {
         if (artwork != null) {
             Image(bitmap = artwork!!, contentDescription = song?.album?.takeIf { it.isNotBlank() } ?: "Album artwork", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        } else Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = Emerald, modifier = Modifier.size(76.dp))
+        } else Text(monogram, color = Color.White.copy(alpha = 0.9f),
+            fontSize = 18.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
     }
 }
 
