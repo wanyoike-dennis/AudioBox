@@ -1,6 +1,8 @@
 package com.inventsolutions.audiobox.playback
 
 import android.app.Application
+import android.media.audiofx.BassBoost
+import android.media.audiofx.Equalizer
 import android.content.ComponentName
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
@@ -27,7 +29,20 @@ data class PlaybackUiState(
     val shuffleEnabled: Boolean = false,
     val repeatMode: Int = Player.REPEAT_MODE_OFF,
     val queueSongs: List<Song> = emptyList(),
-    val currentQueueIndex: Int = -1
+    val currentQueueIndex: Int = -1,
+    val equalizerAvailable: Boolean = false,
+    val equalizerEnabled: Boolean = false,
+    val bassBoostEnabled: Boolean = false,
+    val bassStrength: Int = 0,
+    val equalizerBands: List<EqualizerBandState> = emptyList()
+)
+
+data class EqualizerBandState(
+    val index: Int,
+    val label: String,
+    val level: Int,
+    val minLevel: Int,
+    val maxLevel: Int
 )
 
 class PlaybackViewModel(application: Application) : AndroidViewModel(application) {
@@ -36,6 +51,8 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     val uiState = _uiState.asStateFlow()
 
     private var controller: MediaController? = null
+    private var equalizer: Equalizer? = null
+    private var bassBoost: BassBoost? = null
     private var pendingQueue: Pair<List<Song>, Int>? = null
     private var songLookup: Map<String, Song> = emptyMap()
     private val failedMediaIds = mutableSetOf<String>()
@@ -69,6 +86,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                 runCatching { controllerFuture.get() }.onSuccess { connectedController ->
                     controller = connectedController
                     connectedController.addListener(playerListener)
+                    initializeAudioEffects()
                     _uiState.value = _uiState.value.copy(isConnected = true)
                     pendingQueue?.let { (songs, startIndex) ->
                         pendingQueue = null
@@ -148,6 +166,95 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         } else {
             syncState(player)
         }
+    }
+
+
+    private fun initializeAudioEffects() {
+        val prefs = getApplication<Application>().getSharedPreferences("audiobox_audio", Application.MODE_PRIVATE)
+        val sessionId = prefs.getInt("audio_session_id", 0)
+        if (sessionId <= 0) return
+        runCatching {
+            equalizer = Equalizer(0, sessionId)
+            bassBoost = BassBoost(0, sessionId)
+            val eq = equalizer ?: return
+            val range = eq.bandLevelRange
+            val bands = (0 until eq.numberOfBands).map { index ->
+                val centerHz = eq.getCenterFreq(index.toShort()) / 1000
+                val savedLevel = prefs.getInt("eq_band_$index", 0)
+                eq.setBandLevel(index.toShort(), savedLevel.coerceIn(range[0].toInt(), range[1].toInt()).toShort())
+                EqualizerBandState(
+                    index = index,
+                    label = if (centerHz >= 1000) "${centerHz / 1000}k" else centerHz.toString(),
+                    level = eq.getBandLevel(index.toShort()).toInt(),
+                    minLevel = range[0].toInt(),
+                    maxLevel = range[1].toInt()
+                )
+            }
+            val eqEnabled = prefs.getBoolean("equalizer_enabled", false)
+            val bassEnabled = prefs.getBoolean("bass_enabled", false)
+            val strength = prefs.getInt("bass_strength", 550).coerceIn(0, 1000)
+            bassBoost?.setStrength(strength.toShort())
+            eq.enabled = eqEnabled
+            bassBoost?.enabled = bassEnabled
+            _uiState.value = _uiState.value.copy(
+                equalizerAvailable = true,
+                equalizerEnabled = eqEnabled,
+                bassBoostEnabled = bassEnabled,
+                bassStrength = strength,
+                equalizerBands = bands
+            )
+        }.onFailure {
+            releaseAudioEffects()
+            _uiState.value = _uiState.value.copy(equalizerAvailable = false)
+        }
+    }
+
+    fun setEqualizerEnabled(enabled: Boolean) {
+        runCatching { equalizer?.enabled = enabled }
+        _uiState.value = _uiState.value.copy(equalizerEnabled = enabled)
+        saveAudioSetting("equalizer_enabled", enabled)
+    }
+
+    fun setBassBoostEnabled(enabled: Boolean) {
+        runCatching { bassBoost?.enabled = enabled }
+        _uiState.value = _uiState.value.copy(bassBoostEnabled = enabled)
+        saveAudioSetting("bass_enabled", enabled)
+    }
+
+    fun setBassStrength(strength: Int) {
+        val safe = strength.coerceIn(0, 1000)
+        runCatching { bassBoost?.setStrength(safe.toShort()) }
+        _uiState.value = _uiState.value.copy(bassStrength = safe)
+        saveAudioSetting("bass_strength", safe)
+    }
+
+    fun setEqualizerBand(index: Int, level: Int) {
+        val band = _uiState.value.equalizerBands.getOrNull(index) ?: return
+        val safe = level.coerceIn(band.minLevel, band.maxLevel)
+        runCatching { equalizer?.setBandLevel(index.toShort(), safe.toShort()) }
+        _uiState.value = _uiState.value.copy(
+            equalizerBands = _uiState.value.equalizerBands.map {
+                if (it.index == index) it.copy(level = safe) else it
+            }
+        )
+        saveAudioSetting("eq_band_$index", safe)
+    }
+
+    private fun saveAudioSetting(key: String, value: Any) {
+        getApplication<Application>().getSharedPreferences("audiobox_audio", Application.MODE_PRIVATE)
+            .edit().apply {
+                when (value) {
+                    is Boolean -> putBoolean(key, value)
+                    is Int -> putInt(key, value)
+                }
+            }.apply()
+    }
+
+    private fun releaseAudioEffects() {
+        runCatching { equalizer?.release() }
+        runCatching { bassBoost?.release() }
+        equalizer = null
+        bassBoost = null
     }
 
     fun togglePlayPause() {
@@ -245,6 +352,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
 
     override fun onCleared() {
         controller?.removeListener(playerListener)
+        releaseAudioEffects()
         MediaController.releaseFuture(controllerFuture)
         controller = null
         super.onCleared()
