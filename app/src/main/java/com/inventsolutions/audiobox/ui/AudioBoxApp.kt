@@ -40,7 +40,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.ui.input.pointer.consume
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -948,7 +947,7 @@ private fun PlaybackScrubber(
             center = androidx.compose.ui.geometry.Offset(thumbX, centerY))
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(formatDuration(positionMs), color = TextSecondary, fontSize = 11.sp, fontFeatureSettings = "tnum")
+        Text(formatDuration(positionMs), color = TextSecondary, fontSize = 11.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
         Text(formatDuration(durationMs), color = TextSecondary, fontSize = 11.sp, fontFeatureSettings = "tnum")
     }
 }
