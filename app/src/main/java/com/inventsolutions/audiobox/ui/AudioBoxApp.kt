@@ -64,6 +64,8 @@ fun AudioBoxApp(
     var newPlaylistName by remember { mutableStateOf("") }
     var playlistError by remember { mutableStateOf<String?>(null) }
     var selectedPlaylist by remember { mutableStateOf<String?>(null) }
+    var selectedAlbum by remember { mutableStateOf<String?>(null) }
+    var selectedArtist by remember { mutableStateOf<String?>(null) }
     var searchQuery by remember { mutableStateOf("") }
     val libraryState by libraryViewModel.uiState.collectAsState()
     val playbackState by playbackViewModel.uiState.collectAsState()
@@ -91,13 +93,17 @@ fun AudioBoxApp(
     BackHandler(enabled = showNowPlaying && showQueue) { showQueue = false }
     BackHandler(enabled = showNowPlaying && !showQueue) { showNowPlaying = false }
     BackHandler(enabled = !showNowPlaying && selectedPlaylist != null) { selectedPlaylist = null }
+    BackHandler(enabled = !showNowPlaying && selectedAlbum != null) { selectedAlbum = null }
+    BackHandler(enabled = !showNowPlaying && selectedArtist != null) { selectedArtist = null }
 
     val tabs = listOf(
         LibraryTab("Library", Icons.Rounded.LibraryMusic),
         LibraryTab("Recent", Icons.Rounded.History),
         LibraryTab("Playlists", Icons.Rounded.QueueMusic),
         LibraryTab("Favorites", Icons.Rounded.FavoriteBorder),
-        LibraryTab("Search", Icons.Rounded.Search)
+        LibraryTab("Search", Icons.Rounded.Search),
+        LibraryTab("Albums", Icons.Rounded.Album),
+        LibraryTab("Artists", Icons.Rounded.People)
     )
 
     Scaffold(
@@ -112,7 +118,12 @@ fun AudioBoxApp(
                         tabs.forEachIndexed { index, tab ->
                             NavigationBarItem(
                                 selected = selectedTab == index,
-                                onClick = { selectedTab = index; selectedPlaylist = null },
+                                onClick = {
+                                    selectedTab = index
+                                    selectedPlaylist = null
+                                    selectedAlbum = null
+                                    selectedArtist = null
+                                },
                                 icon = { Icon(tab.icon, contentDescription = tab.label) },
                                 label = { Text(tab.label) }
                             )
@@ -160,6 +171,8 @@ fun AudioBoxApp(
                         2 -> selectedPlaylist ?: "Your playlists"
                         3 -> "Your favorites"
                         4 -> "Find your music"
+                        5 -> selectedAlbum ?: "Browse albums"
+                        6 -> selectedArtist ?: "Browse artists"
                         else -> "Your sound."
                     },
                     color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.Bold
@@ -171,6 +184,8 @@ fun AudioBoxApp(
                         2 -> if (selectedPlaylist == null) "Your music, organized your way." else "Songs in this playlist."
                         3 -> "The tracks you love, all together."
                         4 -> "Search your offline music library."
+                        5 -> if (selectedAlbum == null) "Explore your collection album by album." else "Tracks from this album."
+                        6 -> if (selectedArtist == null) "Explore music by the artists you listen to." else "Tracks by this artist."
                         else -> "All your music, in one place."
                     }, color = TextSecondary, fontSize = 13.sp
                 )
@@ -215,6 +230,42 @@ fun AudioBoxApp(
                             }
                         }
                     }
+                } else if (selectedTab == 5 && selectedAlbum == null) {
+                    val albums = libraryState.songs
+                        .filter { it.album.isNotBlank() }
+                        .groupBy { it.album.trim() }
+                        .toSortedMap(String.CASE_INSENSITIVE_ORDER)
+                    if (libraryState.isLoading) {
+                        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                            Text("Scanning your music…", color = TextSecondary)
+                        }
+                    } else if (albums.isEmpty()) {
+                        EmptyLibraryState("Albums will appear when music is found on your device.", "Go to library", Modifier.weight(1f)) { selectedTab = 0 }
+                    } else {
+                        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            items(albums.entries.toList(), key = { it.key.lowercase(Locale.ROOT) }) { entry ->
+                                AlbumBrowseRow(entry.key, entry.value) { selectedAlbum = entry.key }
+                            }
+                        }
+                    }
+                } else if (selectedTab == 6 && selectedArtist == null) {
+                    val artists = libraryState.songs
+                        .filter { it.artist.isNotBlank() && !it.artist.equals("Unknown artist", true) }
+                        .groupBy { it.artist.trim() }
+                        .toSortedMap(String.CASE_INSENSITIVE_ORDER)
+                    if (libraryState.isLoading) {
+                        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                            Text("Scanning your music…", color = TextSecondary)
+                        }
+                    } else if (artists.isEmpty()) {
+                        EmptyLibraryState("Artists will appear when music is found on your device.", "Go to library", Modifier.weight(1f)) { selectedTab = 0 }
+                    } else {
+                        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            items(artists.entries.toList(), key = { it.key.lowercase(Locale.ROOT) }) { entry ->
+                                ArtistBrowseRow(entry.key, entry.value.size) { selectedArtist = entry.key }
+                            }
+                        }
+                    }
                 } else {
                     if (selectedTab == 4) {
                         OutlinedTextField(
@@ -232,13 +283,22 @@ fun AudioBoxApp(
                             val q = searchQuery.trim()
                             q.isNotEmpty() && (it.title.contains(q, true) || it.artist.contains(q, true) || it.album.contains(q, true))
                         }
+                        5 -> selectedAlbum?.let { album -> libraryState.songs.filter { it.album.equals(album, true) } } ?: emptyList()
+                        6 -> selectedArtist?.let { artist -> libraryState.songs.filter { it.artist.equals(artist, true) } } ?: emptyList()
                         else -> libraryState.songs
                     }
 
-                    if (selectedTab == 2 && selectedPlaylist != null) {
+                    if ((selectedTab == 2 && selectedPlaylist != null) ||
+                        (selectedTab == 5 && selectedAlbum != null) ||
+                        (selectedTab == 6 && selectedArtist != null)
+                    ) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = { selectedPlaylist = null }) {
-                                Icon(Icons.Rounded.ArrowBack, contentDescription = "All playlists", tint = Color.White)
+                            IconButton(onClick = {
+                                selectedPlaylist = null
+                                selectedAlbum = null
+                                selectedArtist = null
+                            }) {
+                                Icon(Icons.Rounded.ArrowBack, contentDescription = "Back to collection", tint = Color.White)
                             }
                             Text("${visibleSongs.size} songs", color = TextSecondary, fontSize = 12.sp)
                         }
