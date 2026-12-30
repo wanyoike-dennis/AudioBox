@@ -2,7 +2,6 @@ package com.inventsolutions.audiobox.data.model
 
 import android.net.Uri
 import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 
 enum class AudioCategory { MUSIC, VOICE_NOTE, RINGTONE }
@@ -31,6 +30,9 @@ object AudioLibraryRules {
 
     fun isCacheFile(fileName: String, path: String = ""): Boolean =
         cacheFilePattern.matches(fileName) || cacheFilePattern.matches(path)
+
+    fun isPlayableFile(fileName: String, path: String, durationMs: Long): Boolean =
+        durationMs > 0L && !isCacheFile(fileName, path)
 
     fun isVoiceNote(fileName: String): Boolean =
         voiceNotePattern.containsMatchIn(fileName.substringBeforeLast('.', fileName))
