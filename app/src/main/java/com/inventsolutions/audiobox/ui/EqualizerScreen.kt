@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -17,6 +18,8 @@ import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
@@ -43,6 +46,7 @@ fun EqualizerScreen(
     onBassEnabled: (Boolean) -> Unit,
     onBassStrength: (Int) -> Unit,
     onBandLevel: (Int, Int) -> Unit,
+    onPresetSelected: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -108,7 +112,25 @@ fun EqualizerScreen(
                         }
                         Switch(checked = state.equalizerEnabled, onCheckedChange = onEqualizerEnabled)
                     }
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf("Custom", "Bass", "Deep Bass", "Balanced", "Vocal", "Treble").forEach { preset ->
+                            FilterChip(
+                                selected = state.equalizerPreset == preset,
+                                onClick = { onPresetSelected(preset) },
+                                label = { Text(preset, fontSize = 12.sp) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = Emerald.copy(alpha = 0.18f),
+                                    selectedLabelColor = Emerald,
+                                    labelColor = TextSecondary
+                                )
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
                     state.equalizerBands.forEach { band ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(band.label, color = Color.White, fontSize = 12.sp, modifier = Modifier.padding(end = 12.dp))
@@ -126,7 +148,7 @@ fun EqualizerScreen(
                             )
                         }
                     }
-                    Text("Low-frequency bands shape the bass; higher bands adjust vocals and treble.", color = TextSecondary, fontSize = 11.sp)
+                    Text("Adjust each frequency to shape your own sound. Changes are saved automatically.", color = TextSecondary, fontSize = 11.sp)
                 }
             }
         }
