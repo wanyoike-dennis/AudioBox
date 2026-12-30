@@ -765,6 +765,7 @@ private fun NowPlayingScreen(
                         }
                         Spacer(Modifier.weight(1f))
                         Text("NOW PLAYING", color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                        Spacer(Modifier.weight(1f))
                         Box {
                             IconButton(onClick = { optionsExpanded = true }, enabled = song != null) {
                                 Icon(Icons.Rounded.MoreVert, contentDescription = "Track options", tint = Color.White)
