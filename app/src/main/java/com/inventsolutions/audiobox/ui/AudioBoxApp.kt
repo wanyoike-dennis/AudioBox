@@ -36,6 +36,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.consume
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -778,17 +783,12 @@ private fun NowPlayingScreen(
                         }
                     }
                     Spacer(Modifier.height(22.dp))
-                    Slider(
-                        value = progress,
-                        onValueChange = { onSeek(it.toLong()) },
-                        valueRange = 0f..duration.toFloat(),
+                    PlaybackScrubber(
+                        positionMs = state.positionMs,
+                        durationMs = state.durationMs,
                         enabled = song != null,
-                        colors = SliderDefaults.colors(thumbColor = Emerald, activeTrackColor = Emerald, inactiveTrackColor = SurfaceElevated)
+                        onSeek = onSeek
                     )
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(formatDuration(state.positionMs), color = TextSecondary, fontSize = 11.sp)
-                        Text(formatDuration(state.durationMs), color = TextSecondary, fontSize = 11.sp)
-                    }
                     Spacer(Modifier.height(14.dp))
                     PlaybackTransportControls(state, song != null, onPlayPause, onPrevious, onNext)
                     Spacer(Modifier.height(8.dp))
@@ -796,12 +796,9 @@ private fun NowPlayingScreen(
                 }
             }
         } else {
-            Box(
-                Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 12.dp),
-                contentAlignment = Alignment.Center
-            ) {
+            Box(Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 12.dp)) {
                 Column(
-                    Modifier.fillMaxWidth().heightIn(max = availableHeight)
+                    Modifier.align(Alignment.Center).fillMaxWidth().heightIn(max = availableHeight)
                         .verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -859,23 +856,22 @@ private fun NowPlayingScreen(
                     }
                 }
                 Spacer(Modifier.height(10.dp))
-                Slider(
-                    value = progress,
-                    onValueChange = { onSeek(it.toLong()) },
-                    valueRange = 0f..duration.toFloat(),
+                PlaybackScrubber(
+                    positionMs = state.positionMs,
+                    durationMs = state.durationMs,
                     enabled = song != null,
-                    colors = SliderDefaults.colors(thumbColor = Emerald, activeTrackColor = Emerald, inactiveTrackColor = SurfaceElevated)
+                    onSeek = onSeek
                 )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(formatDuration(state.positionMs), color = TextSecondary, fontSize = 11.sp)
-                    Text(formatDuration(state.durationMs), color = TextSecondary, fontSize = 11.sp)
-                }
                 Spacer(Modifier.height(8.dp))
                 PlaybackTransportControls(state, song != null, onPlayPause, onPrevious, onNext)
                 Spacer(Modifier.height(6.dp))
                 PlaybackModeControls(state, onShuffle, onRepeat, onOpenQueue)
                 Spacer(Modifier.height(8.dp))
                 }
+                UpNextHandle(
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp),
+                    onClick = onOpenQueue
+                )
             }
         }
     }
@@ -900,6 +896,77 @@ private fun NowPlayingScreen(
             titleContentColor = Color.White,
             textContentColor = TextSecondary
         )
+    }
+}
+
+@Composable
+private fun PlaybackScrubber(
+    positionMs: Long,
+    durationMs: Long,
+    enabled: Boolean,
+    onSeek: (Long) -> Unit
+) {
+    val safeDuration = durationMs.coerceAtLeast(1L)
+    val fraction = (positionMs.toFloat() / safeDuration.toFloat()).coerceIn(0f, 1f)
+    Canvas(
+        Modifier.fillMaxWidth().height(30.dp)
+            .pointerInput(safeDuration, enabled) {
+                if (enabled) {
+                    detectTapGestures { offset ->
+                        val ratio = (offset.x / size.width).coerceIn(0f, 1f)
+                        onSeek((ratio * safeDuration).toLong())
+                    }
+                }
+            }
+            .pointerInput(safeDuration, enabled) {
+                if (enabled) {
+                    detectDragGestures { change, _ ->
+                        change.consume()
+                        val ratio = (change.position.x / size.width).coerceIn(0f, 1f)
+                        onSeek((ratio * safeDuration).toLong())
+                    }
+                }
+            }
+    ) {
+        val centerY = size.height / 2f
+        val thumbX = (size.width * fraction).coerceIn(0f, size.width)
+        drawLine(
+            color = SurfaceElevated,
+            start = androidx.compose.ui.geometry.Offset(0f, centerY),
+            end = androidx.compose.ui.geometry.Offset(size.width, centerY),
+            strokeWidth = 3.5.dp.toPx(),
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = Emerald,
+            start = androidx.compose.ui.geometry.Offset(0f, centerY),
+            end = androidx.compose.ui.geometry.Offset(thumbX, centerY),
+            strokeWidth = 3.5.dp.toPx(),
+            cap = StrokeCap.Round
+        )
+        drawCircle(Emerald, radius = 5.5.dp.toPx(),
+            center = androidx.compose.ui.geometry.Offset(thumbX, centerY))
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(formatDuration(positionMs), color = TextSecondary, fontSize = 11.sp, fontFeatureSettings = "tnum")
+        Text(formatDuration(durationMs), color = TextSecondary, fontSize = 11.sp, fontFeatureSettings = "tnum")
+    }
+}
+
+@Composable
+private fun UpNextHandle(
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 5.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(Modifier.width(38.dp).height(3.dp).clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.22f)))
+        Spacer(Modifier.height(5.dp))
+        Text("UP NEXT", color = TextSecondary.copy(alpha = 0.72f),
+            fontSize = 9.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.8.sp)
     }
 }
 
@@ -943,23 +1010,21 @@ private fun PlaybackModeControls(
 ) {
     Row(
         Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center,
+        horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = onShuffle) {
+        IconButton(onClick = onShuffle, modifier = Modifier.size(52.dp)) {
             Icon(Icons.Rounded.Shuffle, contentDescription = "Shuffle",
-                tint = if (state.shuffleEnabled) Emerald else TextSecondary, modifier = Modifier.size(22.dp))
+                tint = if (state.shuffleEnabled) Emerald else TextSecondary, modifier = Modifier.size(23.dp))
         }
-        Spacer(Modifier.width(24.dp))
-        IconButton(onClick = onRepeat) {
+        IconButton(onClick = onRepeat, modifier = Modifier.size(52.dp)) {
             Icon(if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
                 contentDescription = "Repeat",
                 tint = if (state.repeatMode == Player.REPEAT_MODE_OFF) TextSecondary else Emerald,
-                modifier = Modifier.size(22.dp))
+                modifier = Modifier.size(23.dp))
         }
-        Spacer(Modifier.width(24.dp))
-        IconButton(onClick = onOpenQueue) {
-            Icon(Icons.Rounded.QueueMusic, contentDescription = "Open queue", tint = Color.White, modifier = Modifier.size(22.dp))
+        IconButton(onClick = onOpenQueue, modifier = Modifier.size(52.dp)) {
+            Icon(Icons.Rounded.QueueMusic, contentDescription = "Open queue", tint = Color.White, modifier = Modifier.size(23.dp))
         }
     }
 }
