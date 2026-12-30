@@ -42,10 +42,11 @@ fun EqualizerScreen(
     onEqualizerEnabled: (Boolean) -> Unit,
     onBassEnabled: (Boolean) -> Unit,
     onBassStrength: (Int) -> Unit,
-    onBandLevel: (Int, Int) -> Unit
+    onBandLevel: (Int, Int) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Column(
-        Modifier.fillMaxSize().background(Color.Black)
+        modifier.fillMaxSize().background(Color.Black)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 22.dp, vertical = 18.dp)
     ) {
