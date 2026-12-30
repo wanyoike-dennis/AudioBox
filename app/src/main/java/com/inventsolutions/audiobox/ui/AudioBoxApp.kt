@@ -185,6 +185,15 @@ fun AudioBoxApp(
                         )
                     }
                     if (selectedTab == 0) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        BrowseCategoryTile("Albums", Icons.Rounded.Album, Modifier.weight(1f)) {
+                            selectedTab = 5; selectedAlbum = null; selectedArtist = null
+                        }
+                        BrowseCategoryTile("Artists", Icons.Rounded.People, Modifier.weight(1f)) {
+                            selectedTab = 6; selectedAlbum = null; selectedArtist = null
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
                         IconButton(onClick = ::requestScan) {
                             Icon(Icons.Rounded.Refresh, contentDescription = "Rescan music", tint = Emerald)
                         }
