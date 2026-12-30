@@ -48,8 +48,6 @@ data class EqualizerBandState(
     val centerFrequencyHz: Int
 )
 
-private data class RestoreSession(val songs: List<Song>, val startIndex: Int, val positionMs: Long)
-
 class PlaybackViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _uiState = kotlinx.coroutines.flow.MutableStateFlow(PlaybackUiState())
@@ -59,6 +57,8 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     private var equalizer: Equalizer? = null
     private var bassBoost: BassBoost? = null
     private var pendingQueue: Pair<List<Song>, Int>? = null
+    private var pendingRestoreSong: Song? = null
+    private var restoreAttempted = false
     private var songLookup: Map<String, Song> = emptyMap()
     private val failedMediaIds = mutableSetOf<String>()
     private var lastResumeSaveAtMs = 0L
@@ -100,6 +100,9 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                     pendingQueue?.let { (songs, startIndex) ->
                         pendingQueue = null
                         startQueue(connectedController, songs, startIndex)
+                    } ?: pendingRestoreSong?.let { song ->
+                        pendingRestoreSong = null
+                        restoreLastSong(connectedController, song)
                     }
                     syncState(connectedController)
                 }
@@ -115,8 +118,52 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun restoreLastSession(songs: List<Song>) {
+        if (restoreAttempted || songs.isEmpty()) return
+        restoreAttempted = true
+        songLookup = songs.associateBy { it.id.toString() }
+
+        val activeController = controller
+        if (activeController?.currentMediaItem != null) {
+            syncState(activeController)
+            return
+        }
+        val lastTrackId = resumePreferences.getLong("last_track_id", -1L)
+        val lastSong = songs.firstOrNull { it.id == lastTrackId } ?: return
+        if (activeController == null) {
+            pendingRestoreSong = lastSong
+        } else {
+            restoreLastSong(activeController, lastSong)
+        }
+    }
+
+    private fun restoreLastSong(player: MediaController, song: Song) {
+        if (player.currentMediaItem != null) return
+        songLookup = songLookup + (song.id.toString() to song)
+        val metadata = MediaMetadata.Builder()
+            .setTitle(song.title)
+            .setArtist(song.artist)
+            .setAlbumTitle(song.album)
+            .setArtworkUri(song.albumArtUri)
+            .build()
+        val mediaItem = MediaItem.Builder()
+            .setMediaId(song.id.toString())
+            .setUri(song.contentUri)
+            .setMediaMetadata(metadata)
+            .build()
+        val position = savedResumePosition(song)
+        player.setMediaItem(mediaItem, position)
+        player.prepare()
+        player.pause()
+        lastResumeMediaId = song.id.toString()
+        lastResumeSaveAtMs = SystemClock.elapsedRealtime()
+        syncState(player)
+    }
+
     fun playQueue(songs: List<Song>, startIndex: Int) {
         if (songs.isEmpty() || startIndex !in songs.indices) return
+        pendingRestoreSong = null
+        restoreAttempted = true
         failedMediaIds.clear()
         songLookup = songs.associateBy { it.id.toString() }
         _uiState.value = _uiState.value.copy(
@@ -153,6 +200,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         }
         val startSong = songs[startIndex]
         val resumePosition = savedResumePosition(startSong)
+        resumePreferences.edit().putLong("last_track_id", startSong.id).apply()
         player.setMediaItems(mediaItems, startIndex, resumePosition)
         lastResumeMediaId = startSong.id.toString()
         lastResumeSaveAtMs = 0L
@@ -333,6 +381,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                 val mediaId = player.getMediaItemAt(index).mediaId
                 val song = songLookup[mediaId]
                 val resumePosition = song?.let(::savedResumePosition) ?: 0L
+                song?.let { resumePreferences.edit().putLong("last_track_id", it.id).apply() }
                 player.seekTo(index, resumePosition)
                 lastResumeMediaId = mediaId
                 lastResumeSaveAtMs = 0L
@@ -393,6 +442,9 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     private fun persistCurrentPosition(player: Player, force: Boolean = false) {
         val mediaId = player.currentMediaItem?.mediaId ?: return
         val song = songLookup[mediaId] ?: return
+        if (mediaId != lastResumeMediaId) {
+            resumePreferences.edit().putLong("last_track_id", song.id).apply()
+        }
         val now = SystemClock.elapsedRealtime()
         if (!force && mediaId == lastResumeMediaId && now - lastResumeSaveAtMs < 5_000L) return
         val position = if (player.playbackState == Player.STATE_ENDED) 0L else player.currentPosition.coerceAtLeast(0L)
