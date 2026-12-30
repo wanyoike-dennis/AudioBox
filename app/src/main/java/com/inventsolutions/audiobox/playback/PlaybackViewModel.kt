@@ -197,7 +197,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
             player.getMediaItemAt(index).mediaId.let(songLookup::get)
         }
         _uiState.value = _uiState.value.copy(
-            currentSong = song ?: _uiState.value.currentSong,
+            currentSong = if (mediaId == null) null else song ?: _uiState.value.currentSong,
             isConnected = true,
             isPlaying = player.isPlaying,
             positionMs = player.currentPosition.coerceAtLeast(0L),
