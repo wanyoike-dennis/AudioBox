@@ -98,7 +98,7 @@ fun AudioBoxApp(
     BackHandler(enabled = !showNowPlaying && selectedPlaylist != null) { selectedPlaylist = null }
     BackHandler(enabled = !showNowPlaying && selectedAlbum != null) { selectedAlbum = null }
     BackHandler(enabled = !showNowPlaying && selectedArtist != null) { selectedArtist = null }
-    BackHandler(enabled = !showNowPlaying && selectedTab in 5..6 && selectedAlbum == null && selectedArtist == null) { selectedTab = 0 }
+    BackHandler(enabled = !showNowPlaying && selectedTab in 5..8 && selectedAlbum == null && selectedArtist == null) { selectedTab = 0 }
 
     val tabs = listOf(
         LibraryTab("Library", Icons.Rounded.LibraryMusic),
@@ -177,6 +177,8 @@ fun AudioBoxApp(
                                 4 -> "Search music"
                                 5 -> selectedAlbum ?: "Albums"
                                 6 -> selectedArtist ?: "Artists"
+                                7 -> "Voice notes"
+                                8 -> "Ringtones"
                                 else -> "Your music"
                             },
                             color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold
@@ -197,6 +199,8 @@ fun AudioBoxApp(
                         4 -> "Find music stored on your device."
                         5 -> if (selectedAlbum == null) "Your collection, cover to cover." else "Album collection"
                         6 -> if (selectedArtist == null) "The artists behind your soundtrack." else "Artist collection"
+                        7 -> "WhatsApp voice notes, kept together."
+                        8 -> "Short clips and ringtones, separate from music."
                         else -> "Everything you love, in one place."
                     }, color = TextSecondary, fontSize = 13.sp
                 )
@@ -209,6 +213,15 @@ fun AudioBoxApp(
                         }
                         BrowseCategoryTile("Artists", Icons.Rounded.People, Modifier.weight(1f)) {
                             selectedTab = 6; selectedAlbum = null; selectedArtist = null
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        BrowseCategoryTile("Voice", Icons.Rounded.Mic, Modifier.weight(1f)) {
+                            selectedTab = 7; selectedAlbum = null; selectedArtist = null
+                        }
+                        BrowseCategoryTile("Ringtones", Icons.Rounded.NotificationsActive, Modifier.weight(1f)) {
+                            selectedTab = 8; selectedAlbum = null; selectedArtist = null
                         }
                     }
                     Spacer(Modifier.height(22.dp))
@@ -307,15 +320,17 @@ fun AudioBoxApp(
                         Spacer(Modifier.height(10.dp))
                     }
                     val visibleSongs = when (selectedTab) {
-                        1 -> libraryState.recentlyPlayedIds.mapNotNull { id -> libraryState.songs.find { it.id == id } }
-                        2 -> libraryState.songs.filter { it.id in (libraryState.playlists.find { p -> p.name == selectedPlaylist }?.songIds ?: emptySet()) }
-                        3 -> libraryState.songs.filter { it.id in libraryState.favoriteIds }
+                        1 -> libraryState.recentlyPlayedIds.mapNotNull { id -> libraryState.allAudio.find { it.id == id } }
+                        2 -> libraryState.allAudio.filter { it.id in (libraryState.playlists.find { p -> p.name == selectedPlaylist }?.songIds ?: emptySet()) }
+                        3 -> libraryState.allAudio.filter { it.id in libraryState.favoriteIds }
                         4 -> libraryState.songs.filter {
                             val q = searchQuery.trim()
                             q.isNotEmpty() && (it.title.contains(q, true) || it.artist.contains(q, true) || it.album.contains(q, true))
                         }
                         5 -> selectedAlbum?.let { album -> libraryState.songs.filter { it.album.equals(album, true) } } ?: emptyList()
                         6 -> selectedArtist?.let { artist -> libraryState.songs.filter { it.artist.equals(artist, true) } } ?: emptyList()
+                        7 -> libraryState.voiceNotes
+                        8 -> libraryState.ringtones
                         else -> libraryState.songs
                     }
 
@@ -368,6 +383,8 @@ fun AudioBoxApp(
                                     4 -> "Search results"
                                     5 -> "Album tracks"
                                     6 -> "Artist tracks"
+                                    7 -> "WhatsApp voice notes"
+                                    8 -> "Ringtones and short clips"
                                     else -> "Your songs"
                                 },
                                 color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold
@@ -411,6 +428,8 @@ fun AudioBoxApp(
                                 2 -> "This playlist is empty. Add songs from your library menu."
                                 3 -> "Your favorite songs will appear here."
                                 4 -> "No matching songs found."
+                                7 -> "No WhatsApp voice notes found."
+                                8 -> "No short clips or ringtones found."
                                 else -> if (libraryState.hasScanned) "No music files found on this device." else "Scan your device to find music stored offline."
                             }
                             EmptyLibraryState(message, if (selectedTab == 0) "Scan device" else "Go to library", Modifier.weight(1f)) {
