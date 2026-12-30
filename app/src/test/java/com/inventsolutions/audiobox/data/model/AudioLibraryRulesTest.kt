@@ -42,7 +42,7 @@ class AudioLibraryRulesTest {
         )
         assertEquals(
             AudioCategory.RINGTONE,
-            AudioLibraryRules.category("my_tone.mp3", "/Music/Ringtones/", 90_000L)
+            AudioLibraryRules.category("custom_01.mp3", "/Music/Notifications/", 90_000L, "Ringtone")
         )
         assertEquals("Ringtone Clip 01", AudioLibraryRules.ringtoneTitle(0))
         assertEquals(AudioCategory.MUSIC, AudioLibraryRules.category("song.mp3", "/Music/", 180_000L))
