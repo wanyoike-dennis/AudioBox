@@ -948,7 +948,7 @@ private fun PlaybackScrubber(
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(formatDuration(positionMs), color = TextSecondary, fontSize = 11.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
-        Text(formatDuration(durationMs), color = TextSecondary, fontSize = 11.sp, fontFeatureSettings = "tnum")
+        Text(formatDuration(durationMs), color = TextSecondary, fontSize = 11.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
     }
 }
 
