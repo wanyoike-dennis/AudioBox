@@ -251,6 +251,12 @@ fun AudioBoxApp(
                         }
                     }
                 } else if (selectedTab == 5 && selectedAlbum == null) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { selectedTab = 0 }) {
+                            Icon(Icons.Rounded.ArrowBack, contentDescription = "Back to library", tint = Color.White)
+                        }
+                        Text("ALBUMS", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                    }
                     val albums = libraryState.songs
                         .filter { it.album.isNotBlank() }
                         .groupBy { it.album.trim() }
@@ -269,6 +275,12 @@ fun AudioBoxApp(
                         }
                     }
                 } else if (selectedTab == 6 && selectedArtist == null) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { selectedTab = 0 }) {
+                            Icon(Icons.Rounded.ArrowBack, contentDescription = "Back to library", tint = Color.White)
+                        }
+                        Text("ARTISTS", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                    }
                     val artists = libraryState.songs
                         .filter { it.artist.isNotBlank() && !it.artist.equals("Unknown artist", true) }
                         .groupBy { it.artist.trim() }
