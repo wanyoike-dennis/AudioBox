@@ -48,6 +48,8 @@ data class EqualizerBandState(
     val centerFrequencyHz: Int
 )
 
+private data class RestoreSession(val songs: List<Song>, val startIndex: Int, val positionMs: Long)
+
 class PlaybackViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _uiState = kotlinx.coroutines.flow.MutableStateFlow(PlaybackUiState())
