@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -268,8 +271,12 @@ fun AudioBoxApp(
                     } else if (albums.isEmpty()) {
                         EmptyLibraryState("Albums will appear when music is found on your device.", "Go to library", Modifier.weight(1f)) { selectedTab = 0 }
                     } else {
-                        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            items(albums.entries.toList(), key = { it.key.lowercase(Locale.ROOT) }) { entry ->
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(2), modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(18.dp),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            gridItems(albums.entries.toList(), key = { it.key.lowercase(Locale.ROOT) }) { entry ->
                                 AlbumBrowseRow(entry.key, entry.value) { selectedAlbum = entry.key }
                             }
                         }
@@ -468,40 +475,30 @@ private fun PlaylistRow(playlist: MusicPlaylist, onClick: () -> Unit) {
 
 @Composable
 private fun AlbumBrowseRow(album: String, songs: List<Song>, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface)
-            .clickable(onClick = onClick).padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        ArtworkCover(songs.firstOrNull(), Modifier.size(58.dp))
-        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-            Text(album, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Text(songs.firstOrNull()?.artist ?: "Various artists", color = TextSecondary, fontSize = 12.sp, maxLines = 1)
-            Text("${songs.size} tracks", color = Emerald, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-        }
-        Icon(Icons.Rounded.ChevronRight, contentDescription = "Open album", tint = TextSecondary)
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        ArtworkCover(songs.firstOrNull(), Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)))
+        Spacer(Modifier.height(9.dp))
+        Text(album, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(songs.firstOrNull()?.artist?.takeIf { it.isNotBlank() } ?: "Various artists", color = TextSecondary, fontSize = 12.sp, maxLines = 1)
     }
 }
 
 @Composable
 private fun ArtistBrowseRow(artist: String, songCount: Int, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface)
-            .clickable(onClick = onClick).padding(14.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 11.dp, horizontal = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            Modifier.size(52.dp).clip(CircleShape).background(Emerald.copy(alpha = 0.14f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Rounded.Person, contentDescription = null, tint = Emerald, modifier = Modifier.size(27.dp))
+        Box(Modifier.size(58.dp).clip(CircleShape).background(SurfaceElevated), contentAlignment = Alignment.Center) {
+            Text(artist.firstOrNull()?.uppercase() ?: "?", color = Emerald, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         }
-        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-            Text(artist, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Text("$songCount tracks", color = TextSecondary, fontSize = 12.sp)
+        Column(Modifier.weight(1f).padding(horizontal = 15.dp)) {
+            Text(artist, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text("$songCount songs", color = TextSecondary, fontSize = 12.sp)
         }
         Icon(Icons.Rounded.ChevronRight, contentDescription = "Open artist", tint = TextSecondary)
     }
+    Divider(color = SurfaceElevated.copy(alpha = 0.65f), thickness = 0.7.dp)
 }
 
 @Composable
