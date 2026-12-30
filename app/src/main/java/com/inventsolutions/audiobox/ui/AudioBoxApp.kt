@@ -834,6 +834,11 @@ private fun NowPlayingScreen(
                         }
                         DropdownMenu(expanded = optionsExpanded, onDismissRequest = { optionsExpanded = false }) {
                             DropdownMenuItem(
+                                text = { Text("Equalizer") },
+                                leadingIcon = { Icon(Icons.Rounded.Equalizer, contentDescription = null) },
+                                onClick = { optionsExpanded = false; onOpenEqualizer() }
+                            )
+                            DropdownMenuItem(
                                 text = { Text("Track details") },
                                 leadingIcon = { Icon(Icons.Rounded.Info, contentDescription = null) },
                                 onClick = { optionsExpanded = false; showTrackDetails = true }
