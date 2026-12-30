@@ -165,69 +165,61 @@ fun AudioBoxApp(
                 Modifier.fillMaxSize().background(Color.Black).padding(padding)
                     .padding(horizontal = 22.dp, vertical = 22.dp)
             ) {
-                Text("AUDIOBOX", color = Emerald, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("AUDIOBOX", color = Emerald, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.6.sp)
+                        Spacer(Modifier.height(5.dp))
+                        Text(
+                            when (selectedTab) {
+                                1 -> "Recently played"
+                                2 -> selectedPlaylist ?: "Playlists"
+                                3 -> "Favorites"
+                                4 -> "Search music"
+                                5 -> selectedAlbum ?: "Albums"
+                                6 -> selectedArtist ?: "Artists"
+                                else -> "Your music"
+                            },
+                            color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold
+                        )
+                    }
+                    if (selectedTab == 0) {
+                        IconButton(onClick = ::requestScan) {
+                            Icon(Icons.Rounded.Refresh, contentDescription = "Rescan music", tint = Emerald)
+                        }
+                    }
+                }
                 Spacer(Modifier.height(8.dp))
-                Text(
-                    when (selectedTab) {
-                        1 -> "Played recently"
-                        2 -> selectedPlaylist ?: "Your playlists"
-                        3 -> "Your favorites"
-                        4 -> "Find your music"
-                        5 -> selectedAlbum ?: "Browse albums"
-                        6 -> selectedArtist ?: "Browse artists"
-                        else -> "Your sound."
-                    },
-                    color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.Bold
-                )
-                Spacer(Modifier.height(6.dp))
                 Text(
                     when (selectedTab) {
                         1 -> "Pick up where you left off."
                         2 -> if (selectedPlaylist == null) "Your music, organized your way." else "Songs in this playlist."
                         3 -> "The tracks you love, all together."
-                        4 -> "Search your offline music library."
-                        5 -> if (selectedAlbum == null) "Explore your collection album by album." else "Tracks from this album."
-                        6 -> if (selectedArtist == null) "Explore music by the artists you listen to." else "Tracks by this artist."
-                        else -> "All your music, in one place."
+                        4 -> "Find music stored on your device."
+                        5 -> if (selectedAlbum == null) "Your collection, cover to cover." else "Album collection"
+                        6 -> if (selectedArtist == null) "The artists behind your soundtrack." else "Artist collection"
+                        else -> "Everything you love, in one place."
                     }, color = TextSecondary, fontSize = 13.sp
                 )
                 Spacer(Modifier.height(18.dp))
 
                 if (selectedTab == 0) {
-                    Box(
-                        Modifier.fillMaxWidth().height(132.dp).clip(RoundedCornerShape(22.dp))
-                            .background(Brush.linearGradient(listOf(Emerald.copy(alpha = 0.30f), SurfaceElevated, Surface)))
-                            .padding(18.dp),
-                        contentAlignment = Alignment.BottomStart
-                    ) {
-                        Column {
-                            Text("YOUR MUSIC. YOUR RULES.", color = Emerald, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
-                            Spacer(Modifier.height(7.dp))
-                            Text("Press play.\nLeave the world behind.", color = Color.White, fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                    Spacer(Modifier.height(14.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(
-                            onClick = { selectedTab = 5; selectedAlbum = null; selectedArtist = null },
-                            modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Emerald)
-                        ) {
-                            Icon(Icons.Rounded.Album, contentDescription = null)
-                            Spacer(Modifier.width(6.dp))
-                            Text("Albums")
+                        BrowseCategoryTile("Albums", Icons.Rounded.Album, Modifier.weight(1f)) {
+                            selectedTab = 5; selectedAlbum = null; selectedArtist = null
                         }
-                        OutlinedButton(
-                            onClick = { selectedTab = 6; selectedAlbum = null; selectedArtist = null },
-                            modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Emerald)
-                        ) {
-                            Icon(Icons.Rounded.People, contentDescription = null)
-                            Spacer(Modifier.width(6.dp))
-                            Text("Artists")
+                        BrowseCategoryTile("Artists", Icons.Rounded.People, Modifier.weight(1f)) {
+                            selectedTab = 6; selectedAlbum = null; selectedArtist = null
                         }
                     }
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(22.dp))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("All songs", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.weight(1f))
+                        Text("\${libraryState.songs.size} TRACKS", color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                } else if (selectedTab in 1..4) {
+                    Spacer(Modifier.height(2.dp))
                 }
 
                 if (selectedTab == 2 && selectedPlaylist == null) {
