@@ -124,8 +124,7 @@ fun AudioBoxApp(
         LibraryTab("Library", Icons.Rounded.LibraryMusic),
         LibraryTab("Recent", Icons.Rounded.History),
         LibraryTab("Playlists", Icons.Rounded.QueueMusic),
-        LibraryTab("Favorites", Icons.Rounded.FavoriteBorder),
-        LibraryTab("Search", Icons.Rounded.Search)
+        LibraryTab("Favorites", Icons.Rounded.FavoriteBorder)
     )
 
     Scaffold(
@@ -278,7 +277,6 @@ fun AudioBoxApp(
                                 1 -> "Recently played"
                                 2 -> selectedPlaylist ?: "Playlists"
                                 3 -> "Favorites"
-                                4 -> "Search music"
                                 5 -> selectedAlbum ?: "Albums"
                                 6 -> selectedArtist ?: "Artists"
                                 7 -> "Voice notes"
@@ -292,6 +290,32 @@ fun AudioBoxApp(
                 }
                 if (selectedTab == 0 || selectedTab == 7 || selectedTab == 8) {
                     if (selectedTab == 0) {
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp),
+                            singleLine = true,
+                            placeholder = { Text("Search songs, artists or albums", fontSize = 13.sp) },
+                            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = TextSecondary) },
+                            trailingIcon = {
+                                if (searchQuery.isNotEmpty()) {
+                                    IconButton(onClick = { searchQuery = "" }) {
+                                        Icon(Icons.Rounded.Close, contentDescription = "Clear search", tint = TextSecondary)
+                                    }
+                                }
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = Emerald,
+                                unfocusedBorderColor = SurfaceElevated,
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White,
+                                cursorColor = Emerald,
+                                focusedContainerColor = Surface,
+                                unfocusedContainerColor = Surface
+                            )
+                        )
+                        Spacer(Modifier.height(if (isLandscape) 5.dp else 9.dp))
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             BrowseCategoryTile("Albums", Icons.Rounded.Album, Modifier.weight(1f), compact = isLandscape) {
                                 selectedTab = 5; selectedAlbum = null; selectedArtist = null
@@ -416,27 +440,24 @@ fun AudioBoxApp(
                         }
                     }
                 } else {
-                    if (selectedTab == 4) {
-                        OutlinedTextField(
-                            value = searchQuery, onValueChange = { searchQuery = it },
-                            modifier = Modifier.fillMaxWidth(), singleLine = true,
-                            placeholder = { Text("Songs, artists, albums") }
-                        )
-                        Spacer(Modifier.height(10.dp))
-                    }
                     val visibleSongs = when (selectedTab) {
                         1 -> libraryState.recentlyPlayedIds.mapNotNull { id -> libraryState.allAudio.find { it.id == id } }
                         2 -> libraryState.allAudio.filter { it.id in (libraryState.playlists.find { p -> p.name == selectedPlaylist }?.songIds ?: emptySet()) }
                         3 -> libraryState.allAudio.filter { it.id in libraryState.favoriteIds }
-                        4 -> libraryState.songs.filter {
-                            val q = searchQuery.trim()
-                            q.isNotEmpty() && (it.title.contains(q, true) || it.artist.contains(q, true) || it.album.contains(q, true))
-                        }
                         5 -> selectedAlbum?.let { album -> libraryState.songs.filter { it.album.equals(album, true) } } ?: emptyList()
                         6 -> selectedArtist?.let { artist -> libraryState.songs.filter { it.artist.equals(artist, true) } } ?: emptyList()
                         7 -> libraryState.voiceNotes
                         8 -> libraryState.ringtones
                         else -> libraryState.songs
+                    }.let { songs ->
+                        if (selectedTab == 0 && searchQuery.isNotBlank()) {
+                            val query = searchQuery.trim()
+                            songs.filter { song ->
+                                song.title.contains(query, true) ||
+                                    song.artist.contains(query, true) ||
+                                    song.album.contains(query, true)
+                            }
+                        } else songs
                     }
 
                     if (selectedTab == 5 && selectedAlbum != null) {
