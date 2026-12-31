@@ -83,6 +83,15 @@ fun AudioBoxApp(
     var selectedArtist by remember { mutableStateOf<String?>(null) }
     var searchQuery by remember { mutableStateOf("") }
     var searchActive by remember { mutableStateOf(false) }
+
+    LaunchedEffect(searchActive) {
+        if (searchActive) {
+            selectedTab = 0
+            selectedPlaylist = null
+            selectedAlbum = null
+            selectedArtist = null
+        }
+    }
     val libraryState by libraryViewModel.uiState.collectAsState()
     val playbackState by playbackViewModel.uiState.collectAsState()
     val context = LocalContext.current
@@ -430,7 +439,9 @@ fun AudioBoxApp(
                         }
                     }
                 } else {
-                    val visibleSongs = when (selectedTab) {
+                    val visibleSongs = (if (searchActive) {
+                        libraryState.songs
+                    } else when (selectedTab) {
                         1 -> libraryState.recentlyPlayedIds.mapNotNull { id -> libraryState.allAudio.find { it.id == id } }
                         2 -> libraryState.allAudio.filter { it.id in (libraryState.playlists.find { p -> p.name == selectedPlaylist }?.songIds ?: emptySet()) }
                         3 -> libraryState.allAudio.filter { it.id in libraryState.favoriteIds }
@@ -439,7 +450,7 @@ fun AudioBoxApp(
                         7 -> libraryState.voiceNotes
                         8 -> libraryState.ringtones
                         else -> libraryState.songs
-                    }.let { songs ->
+                    }).let { songs ->
                         if (searchQuery.isNotBlank()) {
                             val query = searchQuery.trim()
                             songs.filter { song ->
