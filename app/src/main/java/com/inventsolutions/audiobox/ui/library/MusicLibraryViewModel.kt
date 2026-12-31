@@ -16,6 +16,9 @@ import kotlinx.coroutines.withContext
 
 data class MusicLibraryUiState(
     val songs: List<Song> = emptyList(),
+    val voiceNotes: List<Song> = emptyList(),
+    val ringtones: List<Song> = emptyList(),
+    val allAudio: List<Song> = emptyList(),
     val favoriteIds: Set<Long> = emptySet(),
     val playlists: List<MusicPlaylist> = emptyList(),
     val recentlyPlayedIds: List<Long> = emptyList(),
@@ -40,9 +43,16 @@ class MusicLibraryViewModel(application: Application) : AndroidViewModel(applica
         if (_uiState.value.isLoading) return
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, error = null)
-            runCatching { withContext(Dispatchers.IO) { repository.getDeviceSongs() } }
-                .onSuccess { songs ->
-                    _uiState.value = _uiState.value.copy(songs = songs, isLoading = false, hasScanned = true)
+            runCatching { withContext(Dispatchers.IO) { repository.getDeviceAudio() } }
+                .onSuccess { library ->
+                    _uiState.value = _uiState.value.copy(
+                        songs = library.music,
+                        voiceNotes = library.voiceNotes,
+                        ringtones = library.ringtones,
+                        allAudio = library.allAudio,
+                        isLoading = false,
+                        hasScanned = true
+                    )
                 }
                 .onFailure { error ->
                     _uiState.value = _uiState.value.copy(
