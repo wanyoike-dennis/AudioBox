@@ -871,7 +871,7 @@ private fun NowPlayingScreen(
         )
     ) {
         val landscape = maxWidth > maxHeight
-        val visualizerSize = minOf(maxWidth * 0.72f, maxHeight * 0.43f).coerceIn(210.dp, 320.dp)
+        val visualizerSize = minOf(maxWidth * 0.88f, maxHeight * 0.51f).coerceIn(240.dp, 420.dp)
         Column(
             Modifier.fillMaxSize().padding(horizontal = if (landscape) 28.dp else 26.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -907,12 +907,11 @@ private fun NowPlayingScreen(
                 }
             } else {
                 Column(
-                    Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                    Modifier.fillMaxWidth().weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceEvenly
                 ) {
-                    Spacer(Modifier.height(10.dp))
                     PlayerVisualizerCard(song, Modifier.size(visualizerSize))
-                    Spacer(Modifier.height(14.dp))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(song?.let(::formattedTrackTitle) ?: "Nothing playing", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold, maxLines = 1)
@@ -926,11 +925,8 @@ private fun NowPlayingScreen(
                                 tint = if (isFavorite) Emerald else TextSecondary, modifier = Modifier.size(24.dp))
                         }
                     }
-                    Spacer(Modifier.height(9.dp))
                     PlaybackScrubber(state.positionMs, state.durationMs, song != null, onSeek)
-                    Spacer(Modifier.height(5.dp))
                     PlaybackTransportControls(state, song != null, onPlayPause, onPrevious, onNext)
-                    Spacer(Modifier.height(1.dp))
                     PlaybackModeControls(state, onShuffle, onRepeat, onOpenQueue)
                 }
                 Row(
