@@ -238,6 +238,90 @@ fun AudioBoxApp(
                 },
                 modifier = Modifier.padding(padding)
             )
+        } else if (searchActive) {
+            val query = searchQuery.trim()
+            val searchResults = remember(libraryState.songs, query) {
+                if (query.isBlank()) emptyList() else libraryState.songs.filter { song ->
+                    formattedTrackTitle(song).contains(query, true) ||
+                        song.artist.contains(query, true) ||
+                        song.album.contains(query, true) ||
+                        song.fileName.contains(query, true)
+                }
+            }
+            Column(
+                Modifier.fillMaxSize().background(Color.Black).padding(padding)
+                    .padding(horizontal = 22.dp, vertical = 18.dp)
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("AUDIOBOX", color = Emerald, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.2.sp)
+                        Text("Search", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            if (query.isBlank()) "Find something to listen to" else "${searchResults.size} matching songs",
+                            color = TextSecondary, fontSize = 12.sp
+                        )
+                    }
+                    IconButton(onClick = { searchQuery = "" }, enabled = query.isNotBlank()) {
+                        Icon(Icons.Rounded.Close, contentDescription = "Clear search", tint = if (query.isNotBlank()) Emerald else TextSecondary)
+                    }
+                }
+                Spacer(Modifier.height(18.dp))
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    placeholder = { Text("Songs, artists, albums…", fontSize = 13.sp) },
+                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = Emerald) },
+                    shape = RoundedCornerShape(16.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Emerald, unfocusedBorderColor = SurfaceElevated,
+                        focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                        cursorColor = Emerald, focusedContainerColor = Surface,
+                        unfocusedContainerColor = Surface
+                    )
+                )
+                Spacer(Modifier.height(16.dp))
+                when {
+                    libraryState.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = Emerald)
+                    }
+                    query.isBlank() -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(Icons.Rounded.Search, contentDescription = null, tint = Emerald, modifier = Modifier.size(48.dp))
+                            Spacer(Modifier.height(12.dp))
+                            Text("Search your music", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                            Text("Find songs by title, artist, album or file name.", color = TextSecondary, fontSize = 12.sp)
+                        }
+                    }
+                    searchResults.isEmpty() -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(Icons.Rounded.MusicOff, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(42.dp))
+                            Spacer(Modifier.height(12.dp))
+                            Text("No matching songs", color = Color.White, fontWeight = FontWeight.SemiBold)
+                            Text("Try another title, artist or album.", color = TextSecondary, fontSize = 12.sp)
+                        }
+                    }
+                    else -> LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                        itemsIndexed(searchResults, key = { _, song -> song.id }) { index, song ->
+                            SongRow(
+                                song = song,
+                                compact = isLandscape,
+                                isFavorite = song.id in libraryState.favoriteIds,
+                                playlistNames = libraryState.playlists.map { it.name },
+                                onClick = {
+                                    playbackViewModel.playQueue(searchResults, index)
+                                    libraryViewModel.recordSongPlayed(song.id)
+                                    showNowPlaying = true
+                                },
+                                onToggleFavorite = { libraryViewModel.toggleFavorite(song.id) },
+                                onAddToPlaylist = { libraryViewModel.addSongToPlaylist(it, song.id) }
+                            )
+                            if (index < searchResults.lastIndex) HorizontalDivider(color = SurfaceElevated.copy(alpha = 0.55f))
+                        }
+                    }
+                }
+            }
         } else {
             Column(
                 Modifier.fillMaxSize().background(Color.Black).padding(padding)
