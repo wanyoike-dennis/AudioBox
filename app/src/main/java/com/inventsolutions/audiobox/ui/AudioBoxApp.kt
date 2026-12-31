@@ -155,6 +155,10 @@ fun AudioBoxApp(
                             Column(
                                 Modifier.weight(1f).clickable {
                                     if (item.second == 9) {
+                                        selectedTab = 0
+                                        selectedPlaylist = null
+                                        selectedAlbum = null
+                                        selectedArtist = null
                                         searchActive = true
                                     } else {
                                         searchActive = false
@@ -435,15 +439,6 @@ fun AudioBoxApp(
                         7 -> libraryState.voiceNotes
                         8 -> libraryState.ringtones
                         else -> libraryState.songs
-                    }.let { songs ->
-                        if (selectedTab == 0 && searchActive && searchQuery.isNotBlank()) {
-                            val query = searchQuery.trim()
-                            songs.filter { song ->
-                                song.title.contains(query, true) ||
-                                    song.artist.contains(query, true) ||
-                                    song.album.contains(query, true)
-                            }
-                        } else songs
                     }.let { songs ->
                         if (searchQuery.isNotBlank()) {
                             val query = searchQuery.trim()
