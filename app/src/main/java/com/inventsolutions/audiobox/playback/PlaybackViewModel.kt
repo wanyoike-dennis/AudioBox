@@ -20,6 +20,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.math.ln
+import kotlin.math.roundToInt
 
 data class PlaybackUiState(
     val currentSong: Song? = null,
@@ -249,7 +251,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                     level = eq.getBandLevel(index.toShort()).toInt(),
                     minLevel = range[0].toInt(),
                     maxLevel = range[1].toInt(),
-                    centerFrequencyHz = eq.getCenterFreq(index.toShort())
+                    centerFrequencyHz = eq.getCenterFreq(index.toShort()) / 1000
                 )
             }
             val eqEnabled = prefs.getBoolean("equalizer_enabled", false)
@@ -309,16 +311,77 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         if (preset == "Custom") return
         val bands = _uiState.value.equalizerBands
         if (bands.isEmpty()) return
+
+        // Curves are defined at standard graphic-EQ frequencies, then interpolated
+        // for the actual bands exposed by the current Android audio effect.
+        val profile = when (preset) {
+            "Bass", "Bass Booster" -> listOf(
+                20f to 4f, 60f to 5f, 120f to 4f, 250f to 2f,
+                500f to 0f, 1_000f to 0f, 4_000f to 0f, 16_000f to 0f
+            )
+            "Deep Bass" -> listOf(
+                20f to 6f, 60f to 7f, 120f to 5f, 250f to 2f,
+                500f to 0f, 1_000f to 0f, 4_000f to -1f, 16_000f to -1f
+            )
+            "Hip-Hop" -> listOf(
+                20f to 5f, 60f to 6f, 120f to 4f, 250f to 2f,
+                500f to -1f, 1_000f to -1f, 4_000f to 1f, 16_000f to 2f
+            )
+            "R&B" -> listOf(
+                20f to 4f, 60f to 5f, 120f to 4f, 250f to 2f,
+                500f to 0f, 1_000f to 1f, 4_000f to 2f, 16_000f to 1f
+            )
+            "Dance" -> listOf(
+                20f to 5f, 60f to 6f, 120f to 4f, 250f to 1f,
+                500f to 0f, 1_000f to 1f, 4_000f to 3f, 16_000f to 3f
+            )
+            "Bass Reducer" -> listOf(
+                20f to -5f, 60f to -5f, 120f to -4f, 250f to -2f,
+                500f to 0f, 1_000f to 0f, 4_000f to 0f, 16_000f to 0f
+            )
+            "Rock" -> listOf(
+                20f to 3f, 60f to 4f, 120f to 3f, 250f to 1f,
+                500f to -2f, 1_000f to -1f, 4_000f to 3f, 16_000f to 4f
+            )
+            "Pop" -> listOf(
+                20f to 1f, 60f to 2f, 120f to 1f, 250f to 0f,
+                500f to 0f, 1_000f to 2f, 4_000f to 2f, 16_000f to 1f
+            )
+            "Vocal", "Vocal Booster" -> listOf(
+                20f to -2f, 60f to -2f, 120f to -1f, 250f to -1f,
+                500f to 1f, 1_000f to 2f, 4_000f to 3f, 16_000f to 1f
+            )
+            "Treble", "Treble Booster" -> listOf(
+                20f to -2f, 60f to -2f, 120f to -1f, 250f to 0f,
+                500f to 0f, 1_000f to 1f, 4_000f to 3f, 16_000f to 4f
+            )
+            "Acoustic" -> listOf(
+                20f to 1f, 60f to 2f, 120f to 2f, 250f to 1f,
+                500f to 0f, 1_000f to 1f, 4_000f to 3f, 16_000f to 2f
+            )
+            "Classical" -> listOf(
+                20f to 2f, 60f to 2f, 120f to 1f, 250f to 0f,
+                500f to -1f, 1_000f to -1f, 4_000f to 2f, 16_000f to 3f
+            )
+            "Jazz" -> listOf(
+                20f to 2f, 60f to 3f, 120f to 2f, 250f to 1f,
+                500f to -1f, 1_000f to 0f, 4_000f to 2f, 16_000f to 3f
+            )
+            "Electronic" -> listOf(
+                20f to 4f, 60f to 4f, 120f to 2f, 250f to 0f,
+                500f to -1f, 1_000f to 2f, 4_000f to 3f, 16_000f to 4f
+            )
+            "Flat", "Balanced" -> listOf(
+                20f to 0f, 60f to 0f, 120f to 0f, 250f to 0f,
+                500f to 0f, 1_000f to 0f, 4_000f to 0f, 16_000f to 0f
+            )
+            else -> return
+        }
+
         val updated = bands.map { band ->
-            val hz = band.centerFrequencyHz
-            val targetDb = when (preset) {
-                "Bass" -> when { hz < 120 -> 5; hz < 250 -> 3; hz < 1000 -> 0; else -> -1 }
-                "Deep Bass" -> when { hz < 100 -> 8; hz < 250 -> 5; hz < 1000 -> 1; else -> -2 }
-                "Vocal" -> when { hz < 250 -> -2; hz < 500 -> 0; hz < 4000 -> 3; else -> 1 }
-                "Treble" -> when { hz < 250 -> -2; hz < 1000 -> 0; hz < 4000 -> 2; else -> 4 }
-                else -> 0
-            }
-            val level = (targetDb * 100).coerceIn(band.minLevel, band.maxLevel)
+            val targetDb = interpolatePresetGain(profile, band.centerFrequencyHz.toFloat())
+            val level = (targetDb * 100f).roundToInt()
+                .coerceIn(band.minLevel, band.maxLevel)
             runCatching { equalizer?.setBandLevel(band.index.toShort(), level.toShort()) }
             saveAudioSetting("eq_band_${band.index}", level)
             band.copy(level = level)
@@ -481,4 +544,19 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         controller = null
         super.onCleared()
     }
+}
+
+
+private fun interpolatePresetGain(profile: List<Pair<Float, Float>>, frequencyHz: Float): Float {
+    if (profile.isEmpty()) return 0f
+    if (frequencyHz <= profile.first().first) return profile.first().second
+    if (frequencyHz >= profile.last().first) return profile.last().second
+
+    val upperIndex = profile.indexOfFirst { it.first >= frequencyHz }
+    if (upperIndex <= 0) return profile.first().second
+    val lower = profile[upperIndex - 1]
+    val upper = profile[upperIndex]
+    val logFrequency = ln(frequencyHz.coerceAtLeast(1f))
+    val fraction = (logFrequency - ln(lower.first)) / (ln(upper.first) - ln(lower.first))
+    return lower.second + (upper.second - lower.second) * fraction
 }

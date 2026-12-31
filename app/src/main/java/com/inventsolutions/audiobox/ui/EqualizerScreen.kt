@@ -32,11 +32,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.inventsolutions.audiobox.core.theme.Emerald
-import com.inventsolutions.audiobox.core.theme.Surface
-import com.inventsolutions.audiobox.core.theme.TextSecondary
 import com.inventsolutions.audiobox.playback.PlaybackUiState
 import kotlin.math.roundToInt
+
+private val EqualizerEmerald = Color(0xFF10B981)
+private val EqualizerSurface = Color(0xFF101312)
+private val EqualizerTextSecondary = Color(0xFF929B96)
 
 @Composable
 fun EqualizerScreen(
@@ -59,39 +60,39 @@ fun EqualizerScreen(
                 Icon(Icons.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White)
             }
             Column(Modifier.weight(1f)) {
-                Text("SOUND", color = Emerald, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Text("SOUND", color = EqualizerEmerald, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                 Text("Equalizer", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
             }
-            Icon(Icons.Rounded.Equalizer, contentDescription = null, tint = Emerald)
+            Icon(Icons.Rounded.Equalizer, contentDescription = null, tint = EqualizerEmerald)
         }
         Spacer(Modifier.height(22.dp))
 
         if (!state.equalizerAvailable) {
-            Card(colors = CardDefaults.cardColors(containerColor = Surface), shape = RoundedCornerShape(18.dp)) {
+            Card(colors = CardDefaults.cardColors(containerColor = EqualizerSurface), shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.padding(18.dp)) {
                     Text("Audio effects unavailable", color = Color.White, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(6.dp))
                     Text(
                         "This device or audio output does not expose a compatible equalizer for the current playback session.",
-                        color = TextSecondary, fontSize = 13.sp
+                        color = EqualizerTextSecondary, fontSize = 13.sp
                     )
                 }
             }
         } else {
-            Card(colors = CardDefaults.cardColors(containerColor = Surface), shape = RoundedCornerShape(20.dp)) {
+            Card(colors = CardDefaults.cardColors(containerColor = EqualizerSurface), shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.fillMaxWidth().padding(18.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("BASS BOOST", color = Color.White, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                            Text("Give low frequencies more weight", color = TextSecondary, fontSize = 12.sp)
+                            Text("Give low frequencies more weight", color = EqualizerTextSecondary, fontSize = 12.sp)
                         }
                         Switch(checked = state.bassBoostEnabled, onCheckedChange = onBassEnabled)
                     }
                     Spacer(Modifier.height(16.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Bass strength", color = TextSecondary, fontSize = 12.sp)
+                        Text("Bass strength", color = EqualizerTextSecondary, fontSize = 12.sp)
                         Spacer(Modifier.weight(1f))
-                        Text("${(state.bassStrength / 10f).roundToInt()}%", color = Emerald, fontWeight = FontWeight.Bold)
+                        Text("${(state.bassStrength / 10f).roundToInt()}%", color = EqualizerEmerald, fontWeight = FontWeight.Bold)
                     }
                     Slider(
                         value = state.bassStrength.toFloat(),
@@ -99,16 +100,16 @@ fun EqualizerScreen(
                         valueRange = 0f..1000f,
                         enabled = state.bassBoostEnabled
                     )
-                    Text("Start around 40–60% for fuller bass without overpowering vocals.", color = TextSecondary, fontSize = 11.sp)
+                    Text("Start around 40–60% for fuller bass without overpowering vocals.", color = EqualizerTextSecondary, fontSize = 11.sp)
                 }
             }
             Spacer(Modifier.height(14.dp))
-            Card(colors = CardDefaults.cardColors(containerColor = Surface), shape = RoundedCornerShape(20.dp)) {
+            Card(colors = CardDefaults.cardColors(containerColor = EqualizerSurface), shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.fillMaxWidth().padding(18.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("EQUALIZER", color = Color.White, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
-                            Text("Fine-tune the sound profile", color = TextSecondary, fontSize = 12.sp)
+                            Text("Fine-tune the sound profile", color = EqualizerTextSecondary, fontSize = 12.sp)
                         }
                         Switch(checked = state.equalizerEnabled, onCheckedChange = onEqualizerEnabled)
                     }
@@ -117,15 +118,19 @@ fun EqualizerScreen(
                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        listOf("Custom", "Bass", "Deep Bass", "Balanced", "Vocal", "Treble").forEach { preset ->
+                        listOf(
+                            "Custom", "Bass Booster", "Deep Bass", "Hip-Hop", "R&B",
+                            "Dance", "Bass Reducer", "Flat", "Rock", "Pop",
+                            "Vocal Booster", "Acoustic", "Classical", "Jazz", "Electronic", "Treble Booster"
+                        ).forEach { preset ->
                             FilterChip(
                                 selected = state.equalizerPreset == preset,
                                 onClick = { onPresetSelected(preset) },
                                 label = { Text(preset, fontSize = 12.sp) },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = Emerald.copy(alpha = 0.18f),
-                                    selectedLabelColor = Emerald,
-                                    labelColor = TextSecondary
+                                    selectedContainerColor = EqualizerEmerald.copy(alpha = 0.18f),
+                                    selectedLabelColor = EqualizerEmerald,
+                                    labelColor = EqualizerTextSecondary
                                 )
                             )
                         }
@@ -143,16 +148,19 @@ fun EqualizerScreen(
                             )
                             Text(
                                 if (band.level >= 0) "+${band.level / 100} dB" else "${band.level / 100} dB",
-                                color = TextSecondary, fontSize = 10.sp,
+                                color = EqualizerTextSecondary, fontSize = 10.sp,
                                 modifier = Modifier.padding(start = 8.dp)
                             )
                         }
                     }
-                    Text("Adjust each frequency to shape your own sound. Changes are saved automatically.", color = TextSecondary, fontSize = 11.sp)
+                    Text(
+                        "Bass profiles are first. Choose one, then fine-tune the bands below. Changes are saved automatically.",
+                        color = EqualizerTextSecondary, fontSize = 11.sp
+                    )
                 }
             }
         }
         Spacer(Modifier.height(24.dp))
-        Text("Effects apply to AudioBox playback and are saved on this device.", color = TextSecondary, fontSize = 11.sp)
+        Text("Effects apply to AudioBox playback and are saved on this device.", color = EqualizerTextSecondary, fontSize = 11.sp)
     }
 }
