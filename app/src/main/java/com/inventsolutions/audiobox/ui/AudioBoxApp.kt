@@ -2,6 +2,7 @@ package com.inventsolutions.audiobox.ui
 
 import android.Manifest
 import android.content.Intent
+import android.content.res.Configuration
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.os.Build
@@ -42,6 +43,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -80,9 +82,11 @@ fun AudioBoxApp(
     var selectedAlbum by remember { mutableStateOf<String?>(null) }
     var selectedArtist by remember { mutableStateOf<String?>(null) }
     var searchQuery by remember { mutableStateOf("") }
+    var searchActive by remember { mutableStateOf(false) }
     val libraryState by libraryViewModel.uiState.collectAsState()
     val playbackState by playbackViewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     val audioPermission = remember {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Manifest.permission.READ_MEDIA_AUDIO
@@ -115,15 +119,8 @@ fun AudioBoxApp(
     BackHandler(enabled = !showNowPlaying && selectedPlaylist != null) { selectedPlaylist = null }
     BackHandler(enabled = !showNowPlaying && selectedAlbum != null) { selectedAlbum = null }
     BackHandler(enabled = !showNowPlaying && selectedArtist != null) { selectedArtist = null }
+    BackHandler(enabled = !showNowPlaying && searchActive) { searchActive = false; searchQuery = "" }
     BackHandler(enabled = !showNowPlaying && selectedTab in 5..8 && selectedAlbum == null && selectedArtist == null) { selectedTab = 0 }
-
-    val tabs = listOf(
-        LibraryTab("Library", Icons.Rounded.LibraryMusic),
-        LibraryTab("Recent", Icons.Rounded.History),
-        LibraryTab("Playlists", Icons.Rounded.QueueMusic),
-        LibraryTab("Favorites", Icons.Rounded.FavoriteBorder),
-        LibraryTab("Search", Icons.Rounded.Search)
-    )
 
     Scaffold(
         containerColor = Color.Black,
@@ -141,28 +138,7 @@ fun AudioBoxApp(
                             onToggleFavorite = { libraryViewModel.toggleFavorite(song.id) }
                         )
                     }
-                    NavigationBar(containerColor = Surface) {
-                        tabs.forEachIndexed { index, tab ->
-                            NavigationBarItem(
-                                selected = selectedTab == index,
-                                onClick = {
-                                    selectedTab = index
-                                    selectedPlaylist = null
-                                    selectedAlbum = null
-                                    selectedArtist = null
-                                },
-                                icon = { Icon(tab.icon, contentDescription = tab.label) },
-                                label = { Text(tab.label) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = Emerald,
-                                    selectedTextColor = Emerald,
-                                    indicatorColor = Emerald.copy(alpha = 0.14f),
-                                    unselectedIconColor = TextSecondary,
-                                    unselectedTextColor = TextSecondary
-                                )
-                            )
-                        }
-                    }
+
                 }
             }
         }
@@ -219,77 +195,118 @@ fun AudioBoxApp(
         } else {
             Column(
                 Modifier.fillMaxSize().background(Color.Black).padding(padding)
-                    .padding(horizontal = 22.dp, vertical = 22.dp)
+                    .padding(horizontal = if (isLandscape) 24.dp else 22.dp,
+                        vertical = if (isLandscape) 8.dp else 22.dp)
             ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = if (isLandscape) 2.dp else 4.dp, bottom = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Column(Modifier.weight(1f)) {
-                        Text("AUDIOBOX", color = Emerald, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.6.sp)
-                        Spacer(Modifier.height(5.dp))
+                        Text("AUDIOBOX", color = Emerald, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.2.sp)
                         Text(
                             when (selectedTab) {
                                 1 -> "Recently played"
-                                2 -> selectedPlaylist ?: "Playlists"
-                                3 -> "Favorites"
-                                4 -> "Search music"
+                                2 -> selectedPlaylist ?: "Your playlists"
+                                3 -> "Your favorites"
                                 5 -> selectedAlbum ?: "Albums"
                                 6 -> selectedArtist ?: "Artists"
                                 7 -> "Voice notes"
                                 8 -> "Ringtones"
                                 else -> "Your music"
                             },
-                            color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold
+                            color = Color.White, fontSize = if (isLandscape) 22.sp else 27.sp,
+                            fontWeight = FontWeight.Bold, letterSpacing = 0.2.sp
+                        )
+                        Text(
+                            "${libraryState.songs.size} songs on this device",
+                            color = TextSecondary, fontSize = 12.sp
+                        )
+                    }
+                    IconButton(onClick = ::requestScan, enabled = !libraryState.isLoading) {
+                        Icon(Icons.Rounded.Refresh, contentDescription = "Scan music", tint = Emerald)
+                    }
+                }
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    singleLine = true,
+                    placeholder = { Text("Search songs, artists or albums", fontSize = 13.sp) },
+                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = TextSecondary) },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { searchQuery = "" }) {
+                                Icon(Icons.Rounded.Close, contentDescription = "Clear search", tint = TextSecondary)
+                            }
+                        }
+                    },
+                    shape = RoundedCornerShape(16.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Emerald,
+                        unfocusedBorderColor = SurfaceElevated,
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        cursorColor = Emerald,
+                        focusedContainerColor = Surface,
+                        unfocusedContainerColor = Surface
+                    )
+                )
+                Spacer(Modifier.height(if (isLandscape) 5.dp else 9.dp))
+                androidx.compose.foundation.lazy.LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(end = 4.dp)
+                ) {
+                    val libraryFilters = listOf(
+                        Triple("Songs", 0, Icons.Rounded.MusicNote),
+                        Triple("Favorites", 3, Icons.Rounded.Favorite),
+                        Triple("Recent", 1, Icons.Rounded.History),
+                        Triple("Playlists", 2, Icons.Rounded.QueueMusic),
+                        Triple("Voice notes", 7, Icons.Rounded.Mic),
+                        Triple("Ringtones", 8, Icons.Rounded.NotificationsActive)
+                    )
+                    items(libraryFilters.size) { index ->
+                        val filter = libraryFilters[index]
+                        FilterChip(
+                            selected = selectedTab == filter.second,
+                            onClick = {
+                                selectedTab = filter.second
+                                selectedPlaylist = null
+                                selectedAlbum = null
+                                selectedArtist = null
+                                searchQuery = ""
+                            },
+                            label = { Text(filter.first) },
+                            leadingIcon = { Icon(filter.third, contentDescription = null, modifier = Modifier.size(17.dp)) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = Emerald,
+                                selectedLabelColor = Color.Black,
+                                selectedLeadingIconColor = Color.Black,
+                                containerColor = Surface,
+                                labelColor = TextSecondary,
+                                iconColor = TextSecondary
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true, selected = selectedTab == filter.second,
+                                borderColor = SurfaceElevated, selectedBorderColor = Emerald
+                            )
                         )
                     }
                 }
-                if (selectedTab == 0 || selectedTab == 7 || selectedTab == 8) {
-                    if (selectedTab == 0) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            BrowseCategoryTile("Albums", Icons.Rounded.Album, Modifier.weight(1f)) {
-                                selectedTab = 5; selectedAlbum = null; selectedArtist = null
-                            }
-                            BrowseCategoryTile("Artists", Icons.Rounded.People, Modifier.weight(1f)) {
-                                selectedTab = 6; selectedAlbum = null; selectedArtist = null
-                            }
-                        }
-                        Spacer(Modifier.height(10.dp))
-                    }
+                if (selectedTab == 0) {
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface).padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        Modifier.fillMaxWidth().padding(top = 7.dp, bottom = 5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
-                        listOf("Music", "Voice Notes", "Ringtones").forEachIndexed { index, label ->
-                            val targetTab = when (index) { 1 -> 7; 2 -> 8; else -> 0 }
-                            val selected = selectedTab == targetTab
-                            Box(
-                                Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
-                                    .background(if (selected) Emerald else Color.Transparent)
-                                    .clickable {
-                                        selectedTab = targetTab
-                                        selectedAlbum = null
-                                        selectedArtist = null
-                                    }.padding(vertical = 10.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(label, color = if (selected) Color.Black else TextSecondary,
-                                    fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                            }
+                        BrowseCategoryTile("Albums", Icons.Rounded.Album, Modifier.weight(1f), compact = isLandscape) {
+                            selectedTab = 5; selectedAlbum = null; selectedArtist = null
+                        }
+                        BrowseCategoryTile("Artists", Icons.Rounded.People, Modifier.weight(1f), compact = isLandscape) {
+                            selectedTab = 6; selectedAlbum = null; selectedArtist = null
                         }
                     }
-                    if (selectedTab == 0) {
-                        Spacer(Modifier.height(18.dp))
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text("All songs", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.weight(1f))
-                            Text("${libraryState.songs.size} tracks", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                        Spacer(Modifier.height(10.dp))
-                    } else {
-                        Spacer(Modifier.height(10.dp))
-                    }
-                } else if (selectedTab in 1..4) {
-                    Spacer(Modifier.height(2.dp))
                 }
-                Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.height(if (isLandscape) 3.dp else 7.dp))
 
                 if (selectedTab == 2 && selectedPlaylist == null) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -367,27 +384,68 @@ fun AudioBoxApp(
                         }
                     }
                 } else {
-                    if (selectedTab == 4) {
-                        OutlinedTextField(
-                            value = searchQuery, onValueChange = { searchQuery = it },
-                            modifier = Modifier.fillMaxWidth(), singleLine = true,
-                            placeholder = { Text("Songs, artists, albums") }
-                        )
-                        Spacer(Modifier.height(10.dp))
-                    }
                     val visibleSongs = when (selectedTab) {
                         1 -> libraryState.recentlyPlayedIds.mapNotNull { id -> libraryState.allAudio.find { it.id == id } }
                         2 -> libraryState.allAudio.filter { it.id in (libraryState.playlists.find { p -> p.name == selectedPlaylist }?.songIds ?: emptySet()) }
                         3 -> libraryState.allAudio.filter { it.id in libraryState.favoriteIds }
-                        4 -> libraryState.songs.filter {
-                            val q = searchQuery.trim()
-                            q.isNotEmpty() && (it.title.contains(q, true) || it.artist.contains(q, true) || it.album.contains(q, true))
-                        }
                         5 -> selectedAlbum?.let { album -> libraryState.songs.filter { it.album.equals(album, true) } } ?: emptyList()
                         6 -> selectedArtist?.let { artist -> libraryState.songs.filter { it.artist.equals(artist, true) } } ?: emptyList()
                         7 -> libraryState.voiceNotes
                         8 -> libraryState.ringtones
                         else -> libraryState.songs
+                    }.let { songs ->
+                        if (selectedTab == 0 && searchActive && searchQuery.isNotBlank()) {
+                            val query = searchQuery.trim()
+                            songs.filter { song ->
+                                song.title.contains(query, true) ||
+                                    song.artist.contains(query, true) ||
+                                    song.album.contains(query, true)
+                            }
+                        } else songs
+                    }.let { songs ->
+                        if (searchQuery.isNotBlank()) {
+                            val query = searchQuery.trim()
+                            songs.filter { song ->
+                                song.title.contains(query, true) ||
+                                    song.artist.contains(query, true) ||
+                                    song.album.contains(query, true)
+                            }
+                        } else songs
+                    }
+
+                    if (selectedTab == 0 && visibleSongs.isNotEmpty()) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    playbackViewModel.playQueue(visibleSongs, 0)
+                                    showNowPlaying = true
+                                },
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = Color.Black),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+                                Spacer(Modifier.width(5.dp))
+                                Text("Play all", fontWeight = FontWeight.SemiBold)
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    val shuffled = visibleSongs.shuffled()
+                                    playbackViewModel.playQueue(shuffled, 0)
+                                    showNowPlaying = true
+                                },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                            ) {
+                                Icon(Icons.Rounded.Shuffle, contentDescription = null)
+                                Spacer(Modifier.width(5.dp))
+                                Text("Shuffle", fontWeight = FontWeight.SemiBold)
+                            }
+                        }
                     }
 
                     if (selectedTab == 5 && selectedAlbum != null) {
@@ -465,6 +523,7 @@ fun AudioBoxApp(
                             itemsIndexed(visibleSongs, key = { _, song -> song.id }) { index, song ->
                                 SongRow(
                                     song = song,
+                                    compact = isLandscape,
                                     isFavorite = song.id in libraryState.favoriteIds,
                                     playlistNames = libraryState.playlists.map { it.name },
                                     onClick = {
@@ -618,17 +677,18 @@ private fun BrowseCategoryTile(
     label: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
     onClick: () -> Unit
 ) {
     Row(
         modifier.clip(RoundedCornerShape(16.dp))
             .background(Surface)
             .clickable(onClick = onClick)
-            .padding(horizontal = 15.dp, vertical = 16.dp),
+            .padding(horizontal = 15.dp, vertical = if (compact) 8.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = Emerald, modifier = Modifier.size(23.dp))
-        Spacer(Modifier.width(10.dp))
+        Icon(icon, contentDescription = null, tint = Emerald, modifier = Modifier.size(if (compact) 19.dp else 23.dp))
+        Spacer(Modifier.width(if (compact) 7.dp else 10.dp))
         Text(label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.weight(1f))
         Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(18.dp))
@@ -666,6 +726,7 @@ private fun ArtistBrowseRow(artist: String, songCount: Int, onClick: () -> Unit)
 @Composable
 private fun SongRow(
     song: Song,
+    compact: Boolean = false,
     isFavorite: Boolean,
     playlistNames: List<String>,
     onClick: () -> Unit,
@@ -675,12 +736,12 @@ private fun SongRow(
     var menuExpanded by remember { mutableStateOf(false) }
     var playlistMenuExpanded by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 7.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = if (compact) 5.dp else 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(Modifier.weight(1f).clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
-            ArtworkCover(song, Modifier.size(44.dp))
-            Column(Modifier.weight(1f).padding(start = 12.dp, end = 6.dp)) {
+            ArtworkCover(song, Modifier.size(if (compact) 46.dp else 54.dp))
+            Column(Modifier.weight(1f).padding(start = if (compact) 10.dp else 13.dp, end = 8.dp)) {
                 Text(song.title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                 Text(song.artist, color = TextSecondary, fontSize = 12.sp, maxLines = 1)
             }
@@ -707,6 +768,11 @@ private fun SongRow(
             }
         }
     }
+    Divider(
+        modifier = Modifier.padding(start = 68.dp, end = 4.dp),
+        color = SurfaceElevated.copy(alpha = 0.55f),
+        thickness = 0.7.dp
+    )
 }
 
 @Composable
@@ -742,10 +808,54 @@ private fun NowPlayingScreen(
     ) {
         val landscape = maxWidth > maxHeight
         val availableHeight = maxHeight
-        val portraitArtworkSize = (availableHeight * 0.37f).coerceIn(210.dp, 310.dp)
+        val portraitArtworkSize = minOf(availableHeight * 0.39f, maxWidth * 0.68f).coerceIn(220.dp, 310.dp)
         if (landscape) {
+            // Keep the landscape header independent from the two-column player content.
+            // This gives the back button and overflow menu equal edge insets while the
+            // title remains centered against the full screen, not just the artwork column.
+            Box(
+                Modifier.fillMaxWidth().align(Alignment.TopCenter)
+                    .padding(horizontal = 28.dp).height(48.dp)
+            ) {
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.align(Alignment.CenterStart)
+                ) {
+                    Icon(Icons.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White)
+                }
+                Text(
+                    "NOW PLAYING",
+                    modifier = Modifier.align(Alignment.Center),
+                    color = TextSecondary,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 2.sp
+                )
+                Box(Modifier.align(Alignment.CenterEnd)) {
+                    IconButton(onClick = { optionsExpanded = true }, enabled = song != null) {
+                        Icon(Icons.Rounded.MoreVert, contentDescription = "Track options", tint = Color.White)
+                    }
+                    DropdownMenu(expanded = optionsExpanded, onDismissRequest = { optionsExpanded = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Equalizer") },
+                            leadingIcon = { Icon(Icons.Rounded.Equalizer, contentDescription = null) },
+                            onClick = { optionsExpanded = false; onOpenEqualizer() }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Track details") },
+                            leadingIcon = { Icon(Icons.Rounded.Info, contentDescription = null) },
+                            onClick = { optionsExpanded = false; showTrackDetails = true }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Share audio") },
+                            leadingIcon = { Icon(Icons.Rounded.Share, contentDescription = null) },
+                            onClick = { optionsExpanded = false; onShare() }
+                        )
+                    }
+                }
+            }
             Row(
-                Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 12.dp),
+                Modifier.fillMaxSize().padding(start = 28.dp, end = 28.dp, top = 56.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(30.dp)
             ) {
@@ -754,36 +864,6 @@ private fun NowPlayingScreen(
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White)
-                        }
-                        Spacer(Modifier.weight(1f))
-                        Text("NOW PLAYING", color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                        Box {
-                            IconButton(onClick = { optionsExpanded = true }, enabled = song != null) {
-                                Icon(Icons.Rounded.MoreVert, contentDescription = "Track options", tint = Color.White)
-                            }
-                            DropdownMenu(expanded = optionsExpanded, onDismissRequest = { optionsExpanded = false }) {
-                            DropdownMenuItem(
-                                text = { Text("Equalizer") },
-                                leadingIcon = { Icon(Icons.Rounded.Equalizer, contentDescription = null) },
-                                onClick = { optionsExpanded = false; onOpenEqualizer() }
-                            )
-                                DropdownMenuItem(
-                                    text = { Text("Track details") },
-                                    leadingIcon = { Icon(Icons.Rounded.Info, contentDescription = null) },
-                                    onClick = { optionsExpanded = false; showTrackDetails = true }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Share audio") },
-                                    leadingIcon = { Icon(Icons.Rounded.Share, contentDescription = null) },
-                                    onClick = { optionsExpanded = false; onShare() }
-                                )
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
                     ArtworkCover(
                         song,
                         Modifier.fillMaxWidth().weight(1f, fill = false)
@@ -871,13 +951,14 @@ private fun NowPlayingScreen(
                     ArtworkCover(
                         song,
                         Modifier.size(portraitArtworkSize)
-                            .clip(RoundedCornerShape(24.dp))
+                            .shadow(22.dp, RoundedCornerShape(26.dp))
+                            .clip(RoundedCornerShape(26.dp))
                     )
                 }
                 Spacer(Modifier.height(14.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(song?.let(::formattedTrackTitle) ?: "Nothing playing", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                        Text(song?.let(::formattedTrackTitle) ?: "Nothing playing", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp, maxLines = 2)
                         Spacer(Modifier.height(5.dp))
                         Text(song?.let(::displayArtist) ?: "Choose a song from your library", color = TextSecondary, fontSize = 14.sp, maxLines = 1)
                         song?.let { Text(trackTechnicalMetadata(it), color = TextSecondary.copy(alpha = 0.72f), fontSize = 10.sp, maxLines = 1) }
