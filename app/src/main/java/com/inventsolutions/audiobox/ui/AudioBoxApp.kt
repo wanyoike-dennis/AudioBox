@@ -13,6 +13,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -58,6 +59,7 @@ fun AudioBoxApp(
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var showNowPlaying by remember { mutableStateOf(false) }
+    var showQueue by remember { mutableStateOf(false) }
     var showCreatePlaylist by remember { mutableStateOf(false) }
     var newPlaylistName by remember { mutableStateOf("") }
     var playlistError by remember { mutableStateOf<String?>(null) }
@@ -80,7 +82,14 @@ fun AudioBoxApp(
         } else permissionLauncher.launch(audioPermission)
     }
 
-    BackHandler(enabled = showNowPlaying) { showNowPlaying = false }
+    LaunchedEffect(Unit) {
+        if (ContextCompat.checkSelfPermission(context, audioPermission) == PackageManager.PERMISSION_GRANTED) {
+            libraryViewModel.scanDevice()
+        }
+    }
+
+    BackHandler(enabled = showNowPlaying && showQueue) { showQueue = false }
+    BackHandler(enabled = showNowPlaying && !showQueue) { showNowPlaying = false }
     BackHandler(enabled = !showNowPlaying && selectedPlaylist != null) { selectedPlaylist = null }
 
     val tabs = listOf(
@@ -113,7 +122,17 @@ fun AudioBoxApp(
             }
         }
     ) { padding ->
-        if (showNowPlaying) {
+        if (showNowPlaying && showQueue) {
+            QueueScreen(
+                state = playbackState,
+                onBack = { showQueue = false },
+                onPlay = playbackViewModel::playQueueItem,
+                onMove = playbackViewModel::moveQueueItem,
+                onRemove = playbackViewModel::removeQueueItem,
+                onClear = { playbackViewModel.clearQueue(); showQueue = false },
+                modifier = Modifier.padding(padding)
+            )
+        } else if (showNowPlaying) {
             NowPlayingScreen(
                 state = playbackState,
                 isFavorite = playbackState.currentSong?.let { it.id in libraryState.favoriteIds } == true,
@@ -125,6 +144,7 @@ fun AudioBoxApp(
                 onSeek = playbackViewModel::seekTo,
                 onShuffle = playbackViewModel::toggleShuffle,
                 onRepeat = playbackViewModel::cycleRepeatMode,
+                onOpenQueue = { showQueue = true },
                 modifier = Modifier.padding(padding)
             )
         } else {
@@ -405,6 +425,7 @@ private fun NowPlayingScreen(
     onSeek: (Long) -> Unit,
     onShuffle: () -> Unit,
     onRepeat: () -> Unit,
+    onOpenQueue: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val song = state.currentSong
@@ -416,7 +437,7 @@ private fun NowPlayingScreen(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White) }
             Text("NOW PLAYING", Modifier.weight(1f), color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-            Spacer(Modifier.width(48.dp))
+            IconButton(onClick = onOpenQueue) { Icon(Icons.Rounded.QueueMusic, contentDescription = "Open queue", tint = Color.White) }
         }
         Spacer(Modifier.height(22.dp))
         ArtworkCover(song, Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(28.dp)))
@@ -456,6 +477,76 @@ private fun NowPlayingScreen(
             }
         }
         Spacer(Modifier.height(28.dp))
+    }
+}
+
+
+@Composable
+private fun QueueScreen(
+    state: PlaybackUiState,
+    onBack: () -> Unit,
+    onPlay: (Int) -> Unit,
+    onMove: (Int, Int) -> Unit,
+    onRemove: (Int) -> Unit,
+    onClear: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier.fillMaxSize().background(Color.Black).padding(horizontal = 20.dp, vertical = 16.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.Rounded.ArrowBack, contentDescription = "Back to player", tint = Color.White)
+            }
+            Column(Modifier.weight(1f)) {
+                Text("PLAYING QUEUE", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Text("${state.queueSongs.size} tracks", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            }
+            TextButton(onClick = onClear, enabled = state.queueSongs.isNotEmpty()) {
+                Text("Clear", color = if (state.queueSongs.isNotEmpty()) Emerald else TextSecondary)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        if (state.queueSongs.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Rounded.QueueMusic, contentDescription = null, tint = Emerald, modifier = Modifier.size(48.dp))
+                    Spacer(Modifier.height(12.dp))
+                    Text("Your queue is empty", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text("Choose a song to start playing.", color = TextSecondary, fontSize = 13.sp)
+                }
+            }
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                itemsIndexed(state.queueSongs, key = { _, song -> song.id }) { index, song ->
+                    val isCurrent = index == state.currentQueueIndex
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                            .background(if (isCurrent) Emerald.copy(alpha = 0.13f) else Surface)
+                            .clickable { onPlay(index) }.padding(horizontal = 10.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        ArtworkCover(song, Modifier.size(46.dp))
+                        Column(Modifier.weight(1f).padding(start = 12.dp, end = 6.dp)) {
+                            Text(song.title, color = if (isCurrent) Emerald else Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            Text(if (isCurrent) "Now playing · ${song.artist}" else song.artist, color = TextSecondary, fontSize = 12.sp, maxLines = 1)
+                        }
+                        Text(formatDuration(song.durationMs), color = TextSecondary, fontSize = 11.sp)
+                        Column {
+                            IconButton(onClick = { onMove(index, index - 1) }, enabled = index > 0, modifier = Modifier.size(34.dp)) {
+                                Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Move up", tint = if (index > 0) Color.White else TextSecondary)
+                            }
+                            IconButton(onClick = { onMove(index, index + 1) }, enabled = index < state.queueSongs.lastIndex, modifier = Modifier.size(34.dp)) {
+                                Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Move down", tint = if (index < state.queueSongs.lastIndex) Color.White else TextSecondary)
+                            }
+                        }
+                        IconButton(onClick = { onRemove(index) }, modifier = Modifier.size(38.dp)) {
+                            Icon(Icons.Rounded.Close, contentDescription = "Remove from queue", tint = TextSecondary)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
